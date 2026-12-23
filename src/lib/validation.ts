@@ -19,9 +19,13 @@ export const chatSchema = z.object({
   message: z.string().trim().min(1, 'Message is empty').max(8000, 'Message is too long (8000 characters max)'),
   model: z.string().trim().max(80).optional(),
   system: z.string().trim().max(2000).optional(),
+  projectId: z.string().cuid().optional().nullable(),
 });
 
-export const renameSchema = z.object({ title: z.string().trim().min(1).max(120) });
+export const renameSchema = z.object({
+  title: z.string().trim().min(1).max(120).optional(),
+  projectId: z.string().cuid().nullable().optional(),
+});
 
 export const keyCreateSchema = z.object({
   name: z.string().trim().min(2, 'Give the key a name').max(40),

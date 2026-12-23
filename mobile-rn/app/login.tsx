@@ -15,6 +15,7 @@ export default function Login() {
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [referral, setReferral] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const google = useGoogleSignIn(() => {
@@ -26,7 +27,7 @@ export default function Login() {
     setBusy(true);
     setError('');
     try {
-      if (mode === 'signup') await signUp(name, email.trim(), password);
+      if (mode === 'signup') await signUp(name, email.trim(), password, referral || undefined);
       else await signIn(email.trim(), password);
       router.replace('/');
     } catch (e) {
@@ -53,6 +54,9 @@ export default function Login() {
           {mode === 'signup' ? <Field label="Name" value={name} onChangeText={setName} placeholder="Arman Ansari" /> : null}
           <Field label="Email" value={email} onChangeText={setEmail} placeholder="you@example.com" keyboard="email-address" />
           <Field label="Password" value={password} onChangeText={setPassword} placeholder="At least 8 characters" secure />
+          {mode === 'signup' ? (
+            <Field label="Referral code (optional)" value={referral} onChangeText={(v) => setReferral(v.toUpperCase())} placeholder="ZEA1234AB" />
+          ) : null}
           <Btn label={mode === 'login' ? 'Sign In' : 'Create account'} icon="login" onPress={submit} loading={busy} />
           <Text
             onPress={() => {

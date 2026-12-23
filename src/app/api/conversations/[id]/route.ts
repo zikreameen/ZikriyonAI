@@ -46,9 +46,19 @@ export async function PATCH(req: Request, { params }: { params: { id: string } }
   try {
     const user = await requireUser();
     await own(user.id, params.id);
-    const { title } = await parseBody(req, renameSchema);
-    const c = await prisma.conversation.update({ where: { id: params.id }, data: { title } });
-    return ok({ conversation: { id: c.id, title: c.title } });
+    const body = await parseBody(req, renameSchema);
+    if (body.projectId) {
+      const proj = await prisma.project.findFirst({ where: { id: body.projectId, userId: user.id } });
+      if (!proj) throw new ApiError(404, 'Project not found.');
+    }
+    const c = await prisma.conversation.update({
+      where: { id: params.id },
+      data: {
+        ...(body.title ? { title: body.title } : {}),
+        ...(body.projectId !== undefined ? { projectId: body.projectId } : {}),
+      },
+    });
+    return ok({ conversation: { id: c.id, title: c.title, projectId: c.projectId } });
   } catch (e) {
     return errorResponse(e);
   }

@@ -73,7 +73,12 @@ export async function POST(req: Request) {
         if (!existing) throw new ApiError(404, 'Conversation not found.');
       } else {
         const title = body.message.replace(/\s+/g, ' ').slice(0, 60);
-        const created = await prisma.conversation.create({ data: { userId: user.id, title, model } });
+        let projectId: string | null = null;
+        if (body.projectId) {
+          const proj = await prisma.project.findFirst({ where: { id: body.projectId, userId: user.id } });
+          projectId = proj?.id ?? null;
+        }
+        const created = await prisma.conversation.create({ data: { userId: user.id, title, model, projectId } });
         conversationId = created.id;
       }
       await prisma.message.create({

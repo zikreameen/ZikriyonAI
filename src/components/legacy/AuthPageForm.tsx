@@ -1,14 +1,16 @@
 'use client';
 
 import Link from 'next/link';
-import { useRouter } from 'next/navigation';
+import { useRouter, useSearchParams } from 'next/navigation';
 import { useState } from 'react';
 import { toast } from '@/lib/ui';
 import { signInWithGoogle, startPresence } from '@/lib/firebase';
 
 export default function AuthPageForm({ mode }: { mode: 'login' | 'signup' }) {
   const router = useRouter();
+  const params = useSearchParams();
   const [form, setForm] = useState({ name: '', email: '', password: '' });
+  const [referral, setReferral] = useState(params.get('ref')?.toUpperCase() ?? '');
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
   const [googleBusy, setGoogleBusy] = useState(false);
@@ -39,7 +41,11 @@ export default function AuthPageForm({ mode }: { mode: 'login' | 'signup' }) {
       const res = await fetch(`/api/auth/${mode}`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(mode === 'signup' ? form : { email: form.email, password: form.password }),
+        body: JSON.stringify(
+          mode === 'signup'
+            ? { name: form.name, email: form.email, password: form.password, referral: referral || undefined }
+            : { email: form.email, password: form.password },
+        ),
       });
       const d = (await res.json()) as { error?: string };
       if (!res.ok) {
@@ -86,6 +92,14 @@ export default function AuthPageForm({ mode }: { mode: 'login' | 'signup' }) {
               value={form.password}
               onChange={(e) => setForm({ ...form, password: e.target.value })}
             />
+            {mode === 'signup' ? (
+              <input
+                className="input"
+                placeholder="Referral code (optional)"
+                value={referral}
+                onChange={(e) => setReferral(e.target.value.toUpperCase())}
+              />
+            ) : null}
             <button className="btn btn-primary btn-block" type="submit" disabled={busy}>
               <span className="material-symbols-rounded">login</span> {busy ? 'Please wait…' : mode === 'signup' ? 'Create account' : 'Sign In'}
             </button>

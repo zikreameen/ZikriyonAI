@@ -120,7 +120,7 @@ export type StreamEvent =
  * and is parsed from incremental `onprogress` chunks.
  */
 export async function streamChat(
-  body: { message: string; conversationId?: string | null; model?: string },
+  body: { message: string; conversationId?: string | null; model?: string; projectId?: string | null },
   onEvent: (e: StreamEvent) => void,
 ): Promise<void> {
   const cookie = await getCookie();
@@ -249,6 +249,18 @@ export const adminApi = {
       method: 'POST',
       body: JSON.stringify({ orderId, action, reason }),
     }),
+};
+
+export type Project = { id: string; name: string; emoji: string; chats: number; updatedAt?: string };
+
+export const projectsApi = {
+  list: () => api<{ projects: Project[] }>('/api/projects'),
+  create: (name: string) => api<{ project: Project }>('/api/projects', { method: 'POST', body: JSON.stringify({ name }) }),
+  chats: (id: string) =>
+    api<{ project: { id: string; name: string }; chats: { id: string; title: string; messages: number }[] }>(
+      `/api/projects/${id}`,
+    ),
+  remove: (id: string) => api<{ ok: boolean }>(`/api/projects/${id}`, { method: 'DELETE' }),
 };
 
 export const PUBLIC_API_BASE = 'https://api.zikriyonai.zeaipc.in/v1';

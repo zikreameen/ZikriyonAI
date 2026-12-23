@@ -30,6 +30,7 @@ model User {
   wallet        Wallet?
   sessions      Session[]
   conversations Conversation[]
+  projects      Project[]
   messages      Message[]
   usageLogs     UsageLog[]
   apiKeys       ApiKey[]
@@ -83,11 +84,29 @@ model Conversation {
   user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
   title     String    @default("New chat")
   model     String    @default("zikriyonai-7b")
+  projectId String?
   createdAt DateTime  @default(now())
   updatedAt DateTime  @updatedAt
   archived  Boolean   @default(false)
 
   messages Message[]
+  project  Project? @relation(fields: [projectId], references: [id], onDelete: SetNull)
+
+  @@index([userId, updatedAt])
+  @@index([projectId])
+}
+
+model Project {
+  id           String         @id @default(cuid())
+  userId       String
+  user         User           @relation(fields: [userId], references: [id], onDelete: Cascade)
+  name         String
+  emoji        String         @default("folder")
+  instructions String?
+  createdAt    DateTime       @default(now())
+  updatedAt    DateTime       @updatedAt
+
+  conversations Conversation[]
 
   @@index([userId, updatedAt])
 }

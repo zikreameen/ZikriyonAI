@@ -11,7 +11,7 @@ import {
   TextInput,
   View,
 } from 'react-native';
-import { useRouter } from 'expo-router';
+import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { LinearGradient } from 'expo-linear-gradient';
 import { MaterialIcons } from '@expo/vector-icons';
@@ -46,6 +46,8 @@ export default function Chat() {
   const [activeId, setActiveId] = useState<string | null>(null);
   const [error, setError] = useState('');
   const listRef = useRef<FlatList<Msg> | null>(null);
+  const params = useLocalSearchParams<{ project?: string; c?: string }>();
+  const projectId = typeof params.project === 'string' ? params.project : null;
 
   const loadConversations = useCallback(async () => {
     if (!user) return setConversations([]);
@@ -77,7 +79,9 @@ export default function Chat() {
 
     let acc = '';
     try {
-      await streamChat({ message: content, conversationId: activeId }, (evt) => {
+      await streamChat(
+        { message: content, conversationId: activeId, projectId: activeId ? undefined : projectId ?? undefined },
+        (evt) => {
         if (evt.type === 'meta' && evt.conversationId) setActiveId(evt.conversationId);
         else if (evt.type === 'delta') {
           acc += evt.text;
@@ -92,7 +96,8 @@ export default function Chat() {
           );
           setError(evt.message);
         }
-      });
+        },
+      );
     } catch (e) {
       const msg = e instanceof Error ? e.message : 'Network error';
       setMessages((prev) => prev.map((m) => (m.id === botId ? { ...m, streaming: false, error: true, content: msg } : m)));
@@ -306,6 +311,7 @@ export default function Chat() {
           <SectionTitle>Account & Billing</SectionTitle>
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
             {[
+              { label: 'Projects', icon: 'folder-special', href: '/projects' },
               { label: 'Wallet', icon: 'account-balance-wallet', href: '/billing' },
               { label: 'API Keys', icon: 'key', href: '/keys' },
               { label: 'Help', icon: 'help', href: '/policies' },

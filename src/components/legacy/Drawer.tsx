@@ -23,7 +23,7 @@ type Props = {
 };
 
 const NAV = [
-  { href: '/keys', icon: 'folder_special', label: 'Projects' },
+  { href: '/projects', icon: 'folder_special', label: 'Projects' },
   { href: '/billing', icon: 'account_balance_wallet', label: 'Wallet & Credits', badge: true },
   { href: '/billing#plans', icon: 'workspace_premium', label: 'Plans' },
   { href: '/billing#orders', icon: 'receipt_long', label: 'Billing Account' },

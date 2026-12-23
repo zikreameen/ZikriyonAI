@@ -170,8 +170,24 @@ export default function AdminPanel() {
                       {o.orderId} · {inr(o.amountInr)}
                     </b>
                     <small>
-                      {o.buyer} · {o.name} · {o.credits.toLocaleString('en-IN')} credits · {o.status}
-                      {o.utr ? ` · UTR ${o.utr}` : ''}
+                      {o.buyer} · {o.name} · ₹{o.amountInr} · {o.credits.toLocaleString('en-IN')} credits · {o.status}
+                    </small>
+                    <small style={{ marginTop: 3 }}>
+                      {o.utr ? (
+                        <>
+                          UTR: <b className="mono">{o.utr}</b>{' '}
+                          <button
+                            className="btn btn-ghost"
+                            style={{ padding: '2px 7px', fontSize: '.62rem' }}
+                            onClick={() => void navigator.clipboard.writeText(o.utr || '').then(() => toast('UTR copied', 'success'))}
+                          >
+                            copy
+                          </button>
+                          <span className="tiny"> · bank statement me isi UTR ko match karo, phir Approve dabao</span>
+                        </>
+                      ) : (
+                        <span className="tiny">UTR nahi aaya — user ne abhi submit nahi kiya</span>
+                      )}
                     </small>
                   </div>
                   {(o.status === 'submitted' || o.status === 'pending') && (

@@ -1,6 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { useSearchParams } from 'next/navigation';
 import Welcome from './legacy/Welcome';
 import Messages, { nowTime, type Msg } from './legacy/Messages';
 import Composer from './legacy/Composer';
@@ -25,6 +26,10 @@ export default function ChatScreen() {
   const [busy, setBusy] = useState(false);
   const [model, setModel] = useState('');
   const [search, setSearch] = useState('');
+  const params = useSearchParams();
+  const projectParam = params.get('project');
+  const chatParam = params.get('c');
+  const [projectId, setProjectId] = useState<string | null>(projectParam);
 
   const abortRef = useRef<AbortController | null>(null);
   const containerRef = useRef<HTMLElement | null>(null);
@@ -85,6 +90,15 @@ export default function ChatScreen() {
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [loadMe, loadConversations]);
+
+  useEffect(() => {
+    if (chatParam) void openConversation(chatParam);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [chatParam]);
+
+  useEffect(() => {
+    setProjectId(projectParam);
+  }, [projectParam]);
 
   useEffect(() => {
     document.body.classList.toggle('chats-active', messages.length > 0);
@@ -170,7 +184,12 @@ export default function ChatScreen() {
       const res = await fetch('/api/chat', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ conversationId: activeId, message: content, model: model || undefined }),
+        body: JSON.stringify({
+          conversationId: activeId,
+          message: content,
+          model: model || undefined,
+          projectId: activeId ? undefined : projectId ?? undefined,
+        }),
         signal: ctrl.signal,
       });
 
