@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, viewport-fit=cover">
+<title>404 — Page Not Found | Zikriyon AI</title>
+<meta name="theme-color" content="#080BFF">
+<link rel="icon" type="image/png" id="zikriyon-favicon" href="zikriyon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Material+Symbols+Rounded:opsz,wght,FILL,GRAD@24,400,0,0">
+<style>
+:root{
+  --grad-1:#E3FDFF;--grad-2:#E9E4FF;--grad-3:#FFE9F7;
+  --primary:#080BFF;--primary-2:#026692;--primary-soft:rgba(8,11,255,.10);
+  --accent:#00C2FF;--text:#0f172a;--text-2:#475569;--text-3:#94a3b8;
+  --surface:rgba(255,255,255,.72);--surface-solid:#ffffff;
+  --border:rgba(15,23,42,.08);
+  --shadow-lg:0 24px 60px rgba(15,23,42,.18);
+  --ease:cubic-bezier(.22,1,.36,1);
+}
+*,*::before,*::after{margin:0;padding:0;box-sizing:border-box}
+html,body{height:100%}
+body{
+  font-family:'Inter',system-ui,sans-serif;
+  background:var(--grad-1);
+  background-image:
+    radial-gradient(1200px 600px at 8% -10%,var(--grad-2) 0%,transparent 55%),
+    radial-gradient(900px 500px at 100% 0%,var(--grad-3) 0%,transparent 50%),
+    linear-gradient(160deg,var(--grad-1),var(--grad-2));
+  background-attachment:fixed;color:var(--text);min-height:100dvh;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;
+  padding:24px;overflow-x:hidden;-webkit-font-smoothing:antialiased;
+}
+.material-symbols-rounded{
+  font-family:'Material Symbols Rounded';font-weight:400;font-style:normal;
+  font-size:22px;line-height:1;display:inline-block;
+  font-variation-settings:'FILL' 0,'wght' 400,'GRAD' 0,'opsz' 24;
+}
+.card{
+  max-width:520px;width:100%;background:var(--surface);
+  backdrop-filter:blur(24px) saturate(180%);
+  -webkit-backdrop-filter:blur(24px) saturate(180%);
+  border:1px solid var(--border);border-radius:28px;
+  padding:44px 32px 36px;box-shadow:var(--shadow-lg);text-align:center;
+  animation:cardIn .7s var(--ease) both;
+}
+@keyframes cardIn{from{opacity:0;transform:translateY(24px) scale(.97)}to{opacity:1;transform:none}}
+.orb{position:relative;width:110px;height:110px;margin:0 auto 24px;display:grid;place-items:center}
+.orb::before{
+  content:'';position:absolute;inset:-18px;border-radius:50%;
+  background:conic-gradient(from 0deg,var(--primary),var(--accent),#a855f7,var(--primary));
+  filter:blur(22px);opacity:.45;animation:spin 8s linear infinite;
+}
+@keyframes spin{to{transform:rotate(360deg)}}
+.orb img{
+  width:96px;height:96px;border-radius:50%;position:relative;z-index:1;
+  box-shadow:0 16px 40px rgba(8,11,255,.32);
+  animation:float 5s ease-in-out infinite;object-fit:cover;background:var(--surface-solid);
+}
+@keyframes float{0%,100%{transform:translateY(0)}50%{transform:translateY(-10px)}}
+.badge-404{
+  display:inline-flex;align-items:center;gap:6px;padding:6px 14px;border-radius:99px;
+  background:rgba(239,68,68,.1);color:#ef4444;font-size:.74rem;font-weight:700;
+  letter-spacing:.08em;text-transform:uppercase;border:1px solid rgba(239,68,68,.22);
+  margin-bottom:18px;
+}
+.badge-404 .material-symbols-rounded{font-size:16px}
+h1{
+  font-size:clamp(2.4rem,9vw,3.4rem);font-weight:900;letter-spacing:-.04em;line-height:1;
+  background:linear-gradient(100deg,var(--primary),var(--accent) 55%,#a855f7);
+  -webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;
+  background-size:200% auto;animation:shine 5s linear infinite;margin-bottom:10px;
+}
+@keyframes shine{to{background-position:200% center}}
+.subtitle{font-size:1.05rem;font-weight:700;color:var(--text);margin-bottom:8px}
+.desc{font-size:.92rem;color:var(--text-2);line-height:1.6;max-width:380px;margin:0 auto 26px}
+.path-info{
+  display:inline-block;font-family:'JetBrains Mono',monospace;font-size:.78rem;
+  background:var(--primary-soft);color:var(--primary);padding:6px 12px;
+  border-radius:8px;margin-bottom:26px;word-break:break-all;max-width:100%;
+}
+.actions{display:flex;flex-direction:column;gap:10px;margin-bottom:24px}
+.btn{
+  display:inline-flex;align-items:center;justify-content:center;gap:8px;
+  padding:14px 22px;border-radius:16px;border:none;cursor:pointer;
+  font-family:inherit;font-size:.94rem;font-weight:700;
+  transition:all .25s var(--ease);text-decoration:none;
+}
+.btn .material-symbols-rounded{font-size:20px}
+.btn-primary{background:linear-gradient(135deg,var(--primary),var(--primary-2));color:#fff;box-shadow:0 10px 26px var(--primary-soft)}
+.btn-primary:hover{transform:translateY(-2px);box-shadow:0 14px 34px var(--primary-soft)}
+.btn-ghost{background:var(--surface-solid);color:var(--text);border:1px solid var(--border);box-shadow:0 2px 10px rgba(15,23,42,.05)}
+.btn-ghost:hover{background:var(--primary);color:#fff;border-color:var(--primary);transform:translateY(-2px)}
+.quick-links{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;padding-top:20px;border-top:1px solid var(--border)}
+.quick-link{
+  display:inline-flex;align-items:center;gap:5px;padding:7px 12px;border-radius:99px;
+  background:var(--surface-solid);border:1px solid var(--border);color:var(--text-2);
+  text-decoration:none;font-size:.78rem;font-weight:600;transition:all .2s var(--ease);
+}
+.quick-link:hover{color:var(--primary);border-color:var(--primary);transform:translateY(-1px)}
+.quick-link .material-symbols-rounded{font-size:14px}
+.footer{margin-top:18px;font-size:.72rem;color:var(--text-3);font-weight:500;letter-spacing:.02em}
+.footer b{background:linear-gradient(90deg,var(--primary),var(--accent));-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;font-weight:800}
+@media (max-width:480px){.card{padding:32px 22px 28px;border-radius:22px}.orb{width:90px;height:90px;margin-bottom:20px}.orb img{width:80px;height:80px}h1{font-size:2.6rem}}
+</style>
+</head>
+<body>
+
+<div class="card">
+  <div class="orb">
+    <img id="zikriyon-logo" class="zikriyon-logo" src="zikriyon.png" alt="Zikriyon AI">
+  </div>
+  <div class="badge-404">
+    <span class="material-symbols-rounded">error</span>
+    404 — Page Not Found
+  </div>
+  <h1>Oops!</h1>
+  <div class="subtitle">Yeh page yahan nahi hai</div>
+  <p class="desc">Jo link tumne khola hai, wo exist nahi karta — ya move ho gaya hai. Chalo wapas chat pe chalte hain.</p>
+  <div class="path-info" id="current-path">/unknown</div>
+  <div class="actions">
+    <a href="/" class="btn btn-primary"><span class="material-symbols-rounded">arrow_back</span>Home pe wapas jao</a>
+    <a href="/" class="btn btn-ghost"><span class="material-symbols-rounded">chat</span>Zikriyon se chat karo</a>
+  </div>
+  <div class="quick-links">
+    <a href="/" class="quick-link"><span class="material-symbols-rounded">home</span>Home</a>
+    <a href="javascript:history.back()" class="quick-link"><span class="material-symbols-rounded">arrow_back</span>Back</a>
+  </div>
+  <div class="footer"><b>Zikriyon AI</b> · by ZEAIPC</div>
+</div>
+
+<script>
+/* ============ Base64 logo loader — pehle fallback, phir ZikriyonAI.img ============ */
+(function () {
+  function applyLogo(url) {
+    document.querySelectorAll('.zikriyon-logo').forEach(el => {
+      if (el.getAttribute('src') !== url) el.setAttribute('src', url);
+    });
+    const fav = document.getElementById('zikriyon-favicon');
+    if (fav) fav.setAttribute('href', url);
+  }
+
+  // Step 1: instant fallback (so no blank space)
+  applyLogo('zikriyon.png');
+
+  // Step 2: fetch base64 from ZikriyonAI.img
+  fetch('/ZikriyonAI.img', { cache: 'no-store' })
+    .then(r => {
+      if (!r.ok) throw new Error('HTTP ' + r.status);
+      return r.text();
+    })
+    .then(txt => {
+      const c = (txt || '').trim();
+      if (!c) throw new Error('empty file');
+      const dataUrl = c.startsWith('data:image/') ? c : 'data:image/png;base64,' + c;
+      applyLogo(dataUrl);
+      console.log('[logo] ✅ base64 from ZikriyonAI.img (' + c.length + ' chars)');
+    })
+    .catch(err => {
+      console.warn('[logo] ⚠ fallback to zikriyon.png —', err.message);
+    });
+})();
+
+/* ============ Show current path ============ */
+(function () {
+  const el = document.getElementById('current-path');
+  if (el) {
+    const p = window.location.pathname || '/';
+    el.textContent = p.length > 60 ? p.slice(0, 60) + '…' : p;
+  }
+})();
+</script>
+
+</body>
+</html>

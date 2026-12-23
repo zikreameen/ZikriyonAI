@@ -1,0 +1,25 @@
+{
+  "packageId": "in.zeaipc.zikriyon",
+  "host": "zikriyonai.web.app",
+  "name": "Zikriyon AI — The Element of Intelligence",
+  "launcherName": "Zikriyon AI",
+  "display": "standalone",
+  "orientation": "default",
+  "themeColor": "#080BFF",
+  "themeColorDark": "#080BFF",
+  "navigationColor": "#E3FDFF",
+  "backgroundColor": "#E3FDFF",
+  "startUrl": "/?source=twa",
+  "iconUrl": "https://zikriyonai.web.app/icons/android/launchericon-512x512.png",
+  "maskableIconUrl": "https://zikriyonai.web.app/icons/android/launchericon-512x512.png",
+  "webManifestUrl": "https://zikriyonai.web.app/manifest.json",
+  "appVersion": "1.0.0",
+  "appVersionCode": 1,
+  "enableNotifications": true,
+  "fallbackType": "customtabs",
+  "signingKey": { "path": "./zikriyon-release.keystore", "alias": "zikriyon" },
+  "shortcuts": [
+    { "name": "New Chat", "short_name": "New", "url": "/?new=1", "icon": "https://zikriyonai.web.app/icons/android/launchericon-96x96.png" },
+    { "name": "Chat History", "short_name": "History", "url": "/?history=1", "icon": "https://zikriyonai.web.app/icons/android/launchericon-96x96.png" }
+  ]
+}
