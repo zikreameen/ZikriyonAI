@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { createRemoteJWKSet, jwtVerify } from 'jose';
+import { decodeProtectedHeader, importX509, jwtVerify, type KeyLike } from 'jose';
 import { prisma } from '@/lib/db';
 import { ApiError, errorResponse, getIp, ok, parseBody } from '@/lib/api';
 import { createSession } from '@/lib/auth';
@@ -15,13 +15,64 @@ const schema = z.object({ idToken: z.string().min(20) });
 /**
  * Firebase ID tokens are RS256 JWTs signed by Google. We verify them against Google's
  * published certificates — no service-account file or Admin SDK secret needed.
+ *
+ * NOTE: that endpoint returns `{ "<kid>": "-----BEGIN CERTIFICATE-----..." }`, i.e. an
+ * x509 *map*, not a JWKS. So we resolve the key by the token's `kid` and import the PEM
+ * ourselves (createRemoteJWKSet would reject the payload as a malformed JWK Set).
  */
-let jwks: ReturnType<typeof createRemoteJWKSet> | null = null;
-function googleKeys() {
-  if (!jwks) {
-    jwks = createRemoteJWKSet(new URL('https://www.googleapis.com/robot/v1/metadata/x509/securetoken@system.gserviceaccount.com'));
+const GOOGLE_CERTS_URL = 'https://www.googleapis.com/robot/v1/metadata/x509/securetoken@system.gserviceaccount.com';
+
+type CertCache = { certs: Record<string, string>; expiresAt: number; keys: Map<string, KeyLike> };
+let certCache: CertCache | null = null;
+
+async function googleCerts(): Promise<CertCache> {
+  if (certCache && certCache.expiresAt > Date.now()) return certCache;
+
+  let res: Response;
+  try {
+    res = await fetch(GOOGLE_CERTS_URL, { cache: 'no-store' });
+  } catch (e) {
+    throw new ApiError(
+      502,
+      `Could not reach Google's certificate endpoint to verify the Google token (${e instanceof Error ? e.message : 'network error'}).`,
+    );
   }
-  return jwks;
+  if (!res.ok) {
+    throw new ApiError(502, `Google's certificate endpoint replied ${res.status} ${res.statusText}.`);
+  }
+
+  const certs = (await res.json()) as Record<string, string>;
+  if (!certs || typeof certs !== 'object' || Object.keys(certs).length === 0) {
+    throw new ApiError(502, "Google's certificate endpoint returned an unexpected payload.");
+  }
+
+  const maxAge = Number(/max-age=(\d+)/.exec(res.headers.get('cache-control') || '')?.[1] ?? 3600);
+  certCache = { certs, expiresAt: Date.now() + Math.min(maxAge, 3600) * 1000, keys: new Map() };
+  return certCache;
+}
+
+async function keyForToken(idToken: string): Promise<KeyLike> {
+  const cache = await googleCerts();
+  let kid: string | undefined;
+  try {
+    kid = decodeProtectedHeader(idToken).kid;
+  } catch {
+    throw new ApiError(401, 'The Google token is not a valid JWT.');
+  }
+  if (!kid) throw new ApiError(401, 'The Google token has no key id (kid).');
+
+  const cached = cache.keys.get(kid);
+  if (cached) return cached;
+
+  const pem = cache.certs[kid];
+  if (!pem) {
+    // certificates rotate: drop the cache so the next attempt re-fetches
+    certCache = null;
+    throw new ApiError(401, `Unknown Google signing key (kid ${kid}). Try signing in again.`);
+  }
+  const key = await importX509(pem, 'RS256');
+  cache.keys.set(kid, key);
+  return key;
 }
 
 type Claims = { sub?: string; email?: string; name?: string; picture?: string; user_id?: string; email_verified?: boolean };
@@ -36,13 +87,15 @@ export async function POST(req: Request) {
 
     let claims: Claims;
     try {
-      const { payload } = await jwtVerify(idToken, googleKeys(), {
+      const key = await keyForToken(idToken);
+      const { payload } = await jwtVerify(idToken, key, {
         issuer: `https://securetoken.google.com/${projectId}`,
         audience: projectId,
         algorithms: ['RS256'],
       });
       claims = payload as Claims;
     } catch (e) {
+      if (e instanceof ApiError) throw e;
       throw new ApiError(
         401,
         `Firebase token could not be verified (${e instanceof Error ? e.message : 'invalid token'}). ` +
