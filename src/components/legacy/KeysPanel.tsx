@@ -204,14 +204,16 @@ export default function KeysPanel() {
       />
       <CodeSample
         lang="Python"
-        code={`from openai import OpenAI
+        code={`pip install zeaipc
 
-client = OpenAI(base_url="${BRAND.apiBaseUrl}", api_key="sk-arc-...")
-r = client.chat.completions.create(
-    model="${model}",
-    messages=[{"role": "user", "content": "Hello"}],
-)
-print(r.choices[0].message.content)`}
+from zeaipc import ZikriyonAI
+
+client = ZikriyonAI(api_key="sk-arc-YOUR_KEY")
+print(client.chat("Namaste, tum kaun ho?"))
+
+# Streaming
+for chunk in client.stream("Apna intro 2 lines mein do"):
+    print(chunk, end="", flush=True)`}
       />
       <CodeSample
         lang="JavaScript"
@@ -229,8 +231,8 @@ print(r.choices[0].message.content)`}
 console.log((await res.json()).choices[0].message.content);`}
       />
       <div className="zik-note">
-        Other endpoints: <code>GET {BRAND.apiBaseUrl}/models</code>. The API is OpenAI-compatible — the official SDKs work with just
-        the base URL and key swapped.
+        Other endpoints: <code>GET {BRAND.apiBaseUrl}/models</code>. Official Python SDK:{' '}
+        <code>pip install zeaipc</code>. Kisi bhi HTTP client se bhi same endpoint chalega.
       </div>
 
       {showCreate && (

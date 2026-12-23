@@ -117,8 +117,8 @@ export default function PoliciesPage() {
   -d '{"model":"zikriyonai-7b","stream":true,"messages":[{"role":"user","content":"Hello"}]}'`}
       />
       <div className="zik-note">
-        Other endpoints: <code>GET {BRAND.apiBaseUrl}/models</code>. The API is OpenAI-compatible, so the official OpenAI SDKs work
-        with just the base URL and key swapped.
+        Other endpoints: <code>GET {BRAND.apiBaseUrl}/models</code>. Official Python SDK: <code>pip install zeaipc</code> —{' '}
+        <code>from zeaipc import ZikriyonAI</code>.
       </div>
 
       <div className="zik-h">Contact support</div>

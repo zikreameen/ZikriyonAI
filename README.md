@@ -257,6 +257,25 @@ curl https://api.zikriyonai.zeaipc.in/v1/chat/completions \
 
 `GET https://api.zikriyonai.zeaipc.in/v1/models` lists the served model.
 
+### Official Python SDK — `zeaipc`
+
+```bash
+pip install zeaipc
+```
+
+```python
+from zeaipc import ZikriyonAI
+
+client = ZikriyonAI(api_key="sk-arc-YOUR_KEY")
+print(client.chat("Namaste, tum kaun ho?"))
+
+# Streaming
+for chunk in client.stream("Apna intro 2 lines mein do"):
+    print(chunk, end="", flush=True)
+```
+
+Keys `/keys` dashboard se banao (`sk-arc-…` sirf ek baar dikhta hai).
+
 ---
 
 ## 5. Database
