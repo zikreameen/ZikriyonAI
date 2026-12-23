@@ -3,9 +3,29 @@
 **ZikriyonAI** · Zikr-E-Ameen Innovations & Programming Corporation (**ZEAIPC**) · Founder **Arman Ansari**
 Frontend **https://zikriyonai.zeaipc.in** (Vercel) · Public API **https://api.zikriyonai.zeaipc.in/v1** · Support `support@zeaipc.in`
 
-This is the complete rewrite of the `public/` folder as a **single Next.js (App Router, TypeScript) application**
-where the frontend *and* the backend are real: real accounts, real streaming from your EC2 gateway, real UPI orders,
-real wallet accounting, real API-key management. No mock data, no fake AI, no client-only state.
+A **single Next.js (App Router, TypeScript) application** where the frontend *and* the backend are real: real accounts,
+real streaming from your EC2 gateway, real UPI orders, real wallet accounting, real API-key management. No mock data, no
+fake AI, no client-only state.
+
+### The UI is your original design, verbatim
+
+The interface is **not** a re-skin. It is your `public/index.html` design, ported to React without touching a single
+visual rule:
+
+* `src/styles/legacy.css` — the entire `<style>` block of `public/index.html` (design tokens, Light/Dark/Blue themes,
+  splash, `.head`, `.brand-text`, `.welcome` + conic-gradient orb, `.suggestion`, `.msg-bubble`, `.msg-time`,
+  `.code-block`, composer, `.drawer`, `.modal`, animations) copied **byte for byte**.
+* `src/styles/features.css` — your `public/zikriyon-features.css` copied byte for byte (`.zik-pill`, `.zik-nav`,
+  `.zik-nav-item`, `.zik-stat`, `.zik-grid3`, `.zik-bar`, `.zik-item`, `.zik-kv`, `.zik-code`, `.zik-warn`, `.zik-note`,
+  `.zik-center`, `.zik-sheet-ico`, `.zik-plan`, …).
+* The DOM is the original markup: `.head` with brand + credit `.zik-pill`, `#splash`, `#welcome` with the orb and four
+  suggestion cards, `.message.user-message` / `.message.bot-message` bubbles with `.msg-time` and `.message-actions`,
+  the bottom `.composer` with `.model-pill`, the `.drawer` with the two-column `.zik-nav` grid, and the model / settings /
+  profile / auth modals.
+* Fonts are the same `<link>` tags: **Inter** (300–900), **JetBrains Mono** (400,500), **Material Symbols Rounded**.
+* Themes: Light / Dark / Blue via `body[data-theme]`, plus the two accent colour pickers — both persisted in
+  `localStorage` and applied before first paint.
+* Only the behaviour behind the markup changed: the panels now call the real Next.js API instead of Firebase/localStorage.
 
 ---
 
@@ -218,7 +238,9 @@ npx prisma db push       # apply schema changes
 5. **Order credits** are granted in full on approval (`credits + bonus`); validity days from the catalog are shown on the
    order but per-bucket expiry is not enforced yet.
 6. Rate limits are in-memory (see Vercel notes).
-7. `next lint` is not configured (no ESLint config shipped); the build type-checks and compiles clean.
+7. `public/index.html` and the old `zikriyon-*.js` bundles stay in `public/` untouched for reference, but they are no
+   longer served as the app — Next.js renders the same markup from `src/components/legacy/`.
+8. `next lint` is not configured (no ESLint config shipped); the build type-checks and compiles clean.
 
 ---
 
@@ -229,8 +251,13 @@ prisma/schema.prisma        data model (PostgreSQL)
 prisma/seed.mjs             owner account from ADMIN_EMAIL/ADMIN_PASSWORD
 src/app/                    pages: / (chat), /login, /signup, /keys, /billing, /admin, /policies
 src/app/api/**/route.ts     the backend (auth, chat, conversations, keys, billing, admin, support, models)
-src/components/             ChatApp, Markdown, KeysClient, BillingClient, AdminClient, Header, Footer, SupportForm
-src/lib/                    env, db, auth, credits, ratelimit, validation, zikriyon (EC2 client), catalog, brand
+src/styles/legacy.css       the original index.html <style> block, verbatim
+src/styles/features.css     the original zikriyon-features.css, verbatim
+src/components/ChatScreen.tsx          chat orchestration (streaming, history, drawer)
+src/components/legacy/                 Splash, AppHeader, Welcome, Messages, Composer, Drawer, Modals,
+                                       Markdown, CodeSample, KeysPanel, BillingPanel, AdminPanel,
+                                       AuthPageForm, SupportForm, Toasts
+src/lib/                    env, db, auth, credits, ratelimit, validation, zikriyon (EC2 client), catalog, brand, ui
 public/                     all original assets + branding, untouched
 deploy/                     nginx.conf, Caddyfile (only for self-hosting)
 ecosystem.config.js         PM2 (self-hosting)

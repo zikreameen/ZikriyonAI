@@ -1,12 +1,7 @@
-import { Suspense } from 'react';
-import AuthForm from '@/components/AuthForm';
+import AuthPageForm from '@/components/legacy/AuthPageForm';
 
-export const metadata = { title: 'Sign up' };
+export const metadata = { title: 'Sign Up' };
 
 export default function SignupPage() {
-  return (
-    <Suspense fallback={<div className="page" style={{ paddingTop: 40 }}>Loading…</div>}>
-      <AuthForm mode="signup" />
-    </Suspense>
-  );
+  return <AuthPageForm mode="signup" />;
 }

@@ -29,6 +29,13 @@ function isHttps(): boolean {
   const h = headers();
   const proto = h.get('x-forwarded-proto');
   if (proto) return proto.split(',')[0].trim() === 'https';
+  if ((h.get('x-forwarded-ssl') || '') === 'on') return true;
+  // No proxy header (plain `next start`): trust the host. localhost stays insecure so
+  // http://localhost logins work; any real host falls back to the public app URL scheme.
+  const host = (h.get('host') || '').toLowerCase();
+  if (host.startsWith('localhost') || host.startsWith('127.0.0.1') || host.startsWith('[::1]') || host.startsWith('0.0.0.0')) {
+    return false;
+  }
   return (process.env.NEXT_PUBLIC_APP_URL || '').startsWith('https://');
 }
 

@@ -1,7 +1,7 @@
-import ChatApp from '@/components/ChatApp';
+import ChatScreen from '@/components/ChatScreen';
 
 export const dynamic = 'force-dynamic';
 
 export default function HomePage() {
-  return <ChatApp />;
+  return <ChatScreen />;
 }

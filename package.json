@@ -2,7 +2,7 @@
   "name": "zikriyonai",
   "version": "1.0.0",
   "private": true,
-  "description": "ZikriyonAI \u2014 full-stack Next.js app by Zikr-E-Ameen Innovations & Programming Corporation (ZEAIPC)",
+  "description": "ZikriyonAI — full-stack Next.js app by Zikr-E-Ameen Innovations & Programming Corporation (ZEAIPC)",
   "scripts": {
     "dev": "next dev",
     "build": "prisma generate && next build",
@@ -16,7 +16,6 @@
   "dependencies": {
     "@prisma/client": "6.19.3",
     "bcryptjs": "3.0.3",
-    "highlight.js": "^11.11.1",
     "jose": "6.3.1",
     "next": "14.2.35",
     "qrcode": "1.5.4",
@@ -35,7 +34,6 @@
     "autoprefixer": "^10.4.20",
     "postcss": "^8.4.49",
     "prisma": "6.19.3",
-    "tailwindcss": "3.4.19",
     "typescript": "^5.6.3"
   }
 }
