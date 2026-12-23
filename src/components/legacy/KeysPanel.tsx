@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { useCallback, useEffect, useState } from 'react';
 import { copyText, toast } from '@/lib/ui';
 import CodeSample from './CodeSample';
+import CopyChip from './CopyChip';
 import { BRAND } from '@/lib/brand';
 
 type ApiKey = {
@@ -117,9 +118,7 @@ export default function KeysPanel() {
           {BRAND.apiBaseUrl}
         </div>
         <div className="zik-inline" style={{ marginTop: 6 }}>
-          <button className="btn btn-ghost" style={{ flex: 1 }} onClick={() => copyText(BRAND.apiBaseUrl).then(() => toast('Base URL copied', 'success'))}>
-            <span className="material-symbols-rounded">content_copy</span> Copy base URL
-          </button>
+          <CopyChip text={BRAND.apiBaseUrl} label="Copy base URL" copiedLabel="Base URL copied" className="is-block" />
           <button className="btn btn-primary" onClick={() => setShowCreate(true)}>
             <span className="material-symbols-rounded">add</span> New key
           </button>
@@ -287,9 +286,7 @@ console.log((await res.json()).choices[0].message.content);`}
               <div className="zik-code">{rawKey}</div>
               <div className="zik-warn">Treat it like a password. Anyone with it can spend your gateway quota.</div>
               <div style={{ display: 'flex', gap: 10 }}>
-                <button className="btn btn-ghost" style={{ flex: 1 }} onClick={() => copyText(rawKey).then(() => toast('Key copied', 'success'))}>
-                  <span className="material-symbols-rounded">content_copy</span> Copy
-                </button>
+                <CopyChip text={rawKey} label="Copy key" copiedLabel="Key copied" className="is-block" />
                 <button className="btn btn-primary" style={{ flex: 1 }} onClick={() => setRawKey('')}>
                   <span className="material-symbols-rounded">check</span> Saved
                 </button>

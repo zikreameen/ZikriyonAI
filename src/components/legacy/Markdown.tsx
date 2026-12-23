@@ -3,7 +3,7 @@
 import { Children, isValidElement, type ReactNode } from 'react';
 import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
-import { copyText, toast } from '@/lib/ui';
+import CopyChip from './CopyChip';
 
 function textOf(node: ReactNode): string {
   if (typeof node === 'string' || typeof node === 'number') return String(node);
@@ -19,13 +19,7 @@ function CodeBlock({ code, lang }: { code: string; lang: string }) {
       <div className="code-header">
         <span className="code-language">{lang || 'code'}</span>
         <div className="code-actions">
-          <button
-            className="code-btn"
-            data-copy-code=""
-            onClick={() => copyText(code).then(() => toast('Code copied', 'success')).catch(() => toast('Copy failed', 'error'))}
-          >
-            <span className="material-symbols-rounded">content_copy</span>Copy
-          </button>
+          <CopyChip text={code} label="Copy" copiedLabel="Copied" compact />
         </div>
       </div>
       <pre className="code-content">{code}</pre>

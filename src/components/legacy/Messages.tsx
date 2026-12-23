@@ -1,7 +1,8 @@
 'use client';
 
 import Markdown from './Markdown';
-import { copyText, formatTime, toast } from '@/lib/ui';
+import { formatTime, toast } from '@/lib/ui';
+import CopyChip from './CopyChip';
 
 export type Msg = {
   id: string;
@@ -33,13 +34,7 @@ export default function Messages({ messages, onRegenerate, onEdit }: Props) {
             </div>
             <div className="msg-time">{m.time}</div>
             <div className="message-actions">
-              <button
-                className="msg-action-btn act-copy"
-                title="Copy"
-                onClick={() => copyText(m.content).then(() => toast('Copied to clipboard', 'success')).catch(() => toast('Copy failed', 'error'))}
-              >
-                <span className="material-symbols-rounded">content_copy</span>
-              </button>
+              <CopyChip text={m.content} label="Copy" copiedLabel="Copied" compact />
               <button className="msg-action-btn act-edit" title="Edit" onClick={() => onEdit?.(i)}>
                 <span className="material-symbols-rounded">edit</span>
               </button>
@@ -68,13 +63,7 @@ export default function Messages({ messages, onRegenerate, onEdit }: Props) {
                 {m.credits !== undefined && m.credits > 0 ? ` · ${m.credits} credits` : ''}
               </div>
               <div className="message-actions">
-                <button
-                  className="msg-action-btn act-copy"
-                  title="Copy"
-                  onClick={() => copyText(m.content).then(() => toast('Copied to clipboard', 'success')).catch(() => toast('Copy failed', 'error'))}
-                >
-                  <span className="material-symbols-rounded">content_copy</span>
-                </button>
+                <CopyChip text={m.content} label="Copy" copiedLabel="Copied" compact />
                 <button className="msg-action-btn act-regen" title="Regenerate" onClick={() => onRegenerate?.(i)}>
                   <span className="material-symbols-rounded">refresh</span>
                 </button>

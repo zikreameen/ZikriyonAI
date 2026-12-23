@@ -5,6 +5,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { GROUPS, PLANS, planCredits, type Plan } from '@/lib/catalog';
 import { copyText, toast } from '@/lib/ui';
 import { BRAND } from '@/lib/brand';
+import CopyChip from './CopyChip';
 
 type Overview = {
   balance: number;
@@ -226,16 +227,13 @@ export default function BillingPanel() {
       </div>
 
       <div className="zik-inline" style={{ marginTop: 11 }}>
-        <button
-          className="btn btn-ghost"
-          style={{ flex: 1 }}
-          onClick={() => {
-            if (!data) return;
-            copyText(`${location.origin}/signup?ref=${data.referral.code}`).then(() => toast('Invite link copied', 'success'));
-          }}
-        >
-          <span className="material-symbols-rounded">link</span> Copy link
-        </button>
+        <CopyChip
+          text={typeof location !== 'undefined' && data ? `${location.origin}/signup?ref=${data.referral.code}` : ''}
+          label="Copy link"
+          copiedLabel="Link copied"
+          icon="link"
+          className="is-block"
+        />
         <a
           className="btn btn-ghost"
           style={{ flex: 1 }}
@@ -407,9 +405,7 @@ ${typeof location !== 'undefined' ? location.origin : ''}/signup?ref=${data?.ref
                 <span>UPI ID</span>
                 <b>
                   {pay.payment.upiId}{' '}
-                  <button className="btn btn-ghost" style={{ padding: '3px 8px', fontSize: '.68rem' }} onClick={() => copyText(pay.payment.upiId).then(() => toast('UPI ID copied', 'success'))}>
-                    Copy
-                  </button>
+                  <CopyChip text={pay.payment.upiId} label="Copy UPI" copiedLabel="Copied" compact />
                 </b>
                 <span>Amount</span>
                 <b>{inr(pay.order.amountInr)}</b>

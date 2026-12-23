@@ -3,6 +3,7 @@
 import Link from 'next/link';
 import { useCallback, useEffect, useState } from 'react';
 import { toast } from '@/lib/ui';
+import CopyChip from './CopyChip';
 
 type Stats = {
   totals: { users: number; revenueInr: number; creditsSold: number; pendingOrders: number; submittedOrders: number; chatsLast7Days: number; creditsSpent: number; activeKeys: number };
@@ -176,13 +177,7 @@ export default function AdminPanel() {
                       {o.utr ? (
                         <>
                           UTR: <b className="mono">{o.utr}</b>{' '}
-                          <button
-                            className="btn btn-ghost"
-                            style={{ padding: '2px 7px', fontSize: '.62rem' }}
-                            onClick={() => void navigator.clipboard.writeText(o.utr || '').then(() => toast('UTR copied', 'success'))}
-                          >
-                            copy
-                          </button>
+                          <CopyChip text={o.utr} label="Copy" copiedLabel="Copied" compact />
                           <span className="tiny"> · bank statement me isi UTR ko match karo, phir Approve dabao</span>
                         </>
                       ) : (

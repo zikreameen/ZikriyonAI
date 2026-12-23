@@ -1,6 +1,6 @@
 import React, { useMemo } from 'react';
 import { Pressable, ScrollView, Text, View } from 'react-native';
-import * as Clipboard from 'expo-clipboard';
+import CopyButton from './CopyButton';
 import { useApp } from '../store';
 import { font, radius } from '../theme';
 
@@ -130,9 +130,7 @@ export default function Markdown({ children }: { children: string }) {
                 <Text style={{ color: '#7dd3fc', fontSize: 10, fontWeight: font.bold, letterSpacing: 1, textTransform: 'uppercase' }}>
                   {b.lang}
                 </Text>
-                <Pressable onPress={() => void Clipboard.setStringAsync(b.code)} hitSlop={8}>
-                  <Text style={{ color: '#cbd5e1', fontSize: 11, fontWeight: font.bold }}>Copy</Text>
-                </Pressable>
+                <CopyButton text={b.code} compact />
               </View>
               <ScrollView horizontal showsHorizontalScrollIndicator={false}>
                 <Text style={{ color: '#e6edf3', fontFamily: 'monospace', fontSize: 12, lineHeight: 18, padding: 12 }}>

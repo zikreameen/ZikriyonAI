@@ -2,7 +2,7 @@ import React, { useCallback, useEffect, useState } from 'react';
 import { ScrollView, Text, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import * as Clipboard from 'expo-clipboard';
+import CopyButton from '../src/components/CopyButton';
 import { Badge, Btn, Card, Empty, Field, Notice, SectionTitle } from '../src/components/ui';
 import { useApp } from '../src/store';
 import { keysApi, PUBLIC_API_BASE, type ApiKey } from '../src/api';
@@ -66,7 +66,7 @@ export default function Keys() {
       <Card style={{ gap: 8 }}>
         <Text style={{ color: theme.text3, fontSize: 11, fontWeight: font.bold, letterSpacing: 1 }}>PUBLIC API BASE</Text>
         <Text style={{ color: theme.text, fontSize: 13, fontWeight: font.bold }}>{PUBLIC_API_BASE}</Text>
-        <Btn label="Copy base URL" variant="ghost" icon="content-copy" onPress={() => void Clipboard.setStringAsync(PUBLIC_API_BASE)} />
+        <CopyButton text={PUBLIC_API_BASE} label="Copy base URL" copiedLabel="Base URL copied" block />
       </Card>
 
       {error ? <Notice text={error} tone="err" /> : null}
@@ -83,7 +83,7 @@ export default function Keys() {
         <Card style={{ gap: 8 }}>
           <Notice text="Copy your key now — ye sirf ek baar dikhta hai." tone="ok" />
           <Text style={{ color: theme.accent, fontFamily: 'monospace', fontSize: 12 }}>{raw}</Text>
-          <Btn label="Copy key" icon="content-copy" onPress={() => void Clipboard.setStringAsync(raw)} />
+          <CopyButton text={raw} label="Copy key" copiedLabel="Key copied" block />
           <Btn label="Saved" variant="ghost" onPress={() => setRaw('')} />
         </Card>
       ) : null}

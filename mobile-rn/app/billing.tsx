@@ -3,7 +3,7 @@ import { Image, ScrollView, Text, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import * as Linking from 'expo-linking';
-import * as Clipboard from 'expo-clipboard';
+import CopyButton from '../src/components/CopyButton';
 import { Badge, Btn, Card, Empty, Field, Notice, SectionTitle } from '../src/components/ui';
 import { useApp } from '../src/store';
 import { billingApi, type Plan } from '../src/api';
@@ -131,7 +131,9 @@ export default function Billing() {
       <View style={{ flexDirection: 'row', gap: 8 }}>
         <Btn label="WhatsApp" icon="chat" variant="ghost" onPress={() => share('wa')} style={{ flex: 1 }} />
         <Btn label="Email" icon="mail" variant="ghost" onPress={() => share('mail')} style={{ flex: 1 }} />
-        <Btn label="Copy code" icon="content-copy" variant="ghost" onPress={() => void Clipboard.setStringAsync(data?.referral.code ?? '')} style={{ flex: 1 }} />
+        <View style={{ flex: 1 }}>
+          <CopyButton text={data?.referral.code ?? ''} label="Copy code" copiedLabel="Copied" block />
+        </View>
       </View>
 
       <View style={{ flexDirection: 'row', gap: 8, flexWrap: 'wrap' }}>

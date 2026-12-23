@@ -93,3 +93,58 @@
   .zik-nav { grid-template-columns: 1fr; }
   .zik-pill { padding: 0 8px; }
 }
+
+/* ==========================================================================
+   Custom copy chip — gradient, apna state (browser ka default toast nahi)
+   ========================================================================== */
+.copy-chip {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 7px 12px;
+  border-radius: 11px;
+  border: 1px solid transparent;
+  background: linear-gradient(135deg, var(--primary), var(--primary-2));
+  color: #fff;
+  font-family: inherit;
+  font-size: 0.76rem;
+  font-weight: 700;
+  letter-spacing: 0.01em;
+  cursor: pointer;
+  box-shadow: 0 6px 16px var(--primary-soft);
+  transition: transform 0.16s var(--ease), box-shadow 0.2s var(--ease), background 0.25s var(--ease);
+  white-space: nowrap;
+}
+.copy-chip .material-symbols-rounded {
+  font-size: 15px;
+  font-variation-settings: 'FILL' 1, 'wght' 500, 'GRAD' 0, 'opsz' 24;
+}
+.copy-chip:hover { transform: translateY(-1px); box-shadow: 0 10px 22px var(--primary-soft); }
+.copy-chip:active { transform: scale(0.96); }
+.copy-chip.is-done {
+  background: linear-gradient(135deg, #10b981, #059669);
+  box-shadow: 0 6px 16px rgba(16, 185, 129, 0.32);
+}
+.copy-chip.is-compact { padding: 5px 9px; font-size: 0.68rem; border-radius: 9px; }
+.copy-chip.is-compact .material-symbols-rounded { font-size: 13px; }
+.copy-chip.is-block { width: 100%; }
+
+/* code block header ke andar chip thoda chhota */
+.code-header .copy-chip {
+  padding: 4px 9px;
+  font-size: 0.68rem;
+  border-radius: 8px;
+  box-shadow: none;
+  background: rgba(255, 255, 255, 0.1);
+  border-color: rgba(255, 255, 255, 0.16);
+}
+.code-header .copy-chip:hover { background: linear-gradient(135deg, var(--primary), var(--primary-2)); }
+.code-header .copy-chip.is-done { background: linear-gradient(135deg, #10b981, #059669); }
+.code-header .copy-chip .material-symbols-rounded { font-size: 13px; }
+
+@media (max-width: 640px) {
+  .copy-chip { padding: 7px 10px; font-size: 0.72rem; }
+  .copy-chip-label { display: none; }
+  .copy-chip.is-block .copy-chip-label { display: inline; }
+}
