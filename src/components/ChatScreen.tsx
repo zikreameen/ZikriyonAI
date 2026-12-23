@@ -4,7 +4,6 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import Welcome from './legacy/Welcome';
 import Messages, { nowTime, type Msg } from './legacy/Messages';
 import Composer from './legacy/Composer';
-import Modals from './legacy/Modals';
 import { openPanel, toast } from '@/lib/ui';
 import type { Conversation } from './legacy/Drawer';
 
@@ -45,6 +44,21 @@ export default function ChatScreen() {
     }
     const d = (await r.json()) as { conversations: Conversation[] };
     setConversations(d.conversations);
+  }, []);
+
+  useEffect(() => {
+    function onModel(e: Event) {
+      const m = (e as CustomEvent<string>).detail;
+      if (m) setModel(m);
+    }
+    window.addEventListener('zik:model', onModel);
+    try {
+      const stored = localStorage.getItem('zik-model');
+      if (stored) setModel(stored);
+    } catch {
+      /* private mode */
+    }
+    return () => window.removeEventListener('zik:model', onModel);
   }, []);
 
   useEffect(() => {
@@ -315,7 +329,6 @@ export default function ChatScreen() {
 
       
 
-      <Modals model={model || 'zikriyonai-7b'} onModel={setModel} />
     </>
   );
 }

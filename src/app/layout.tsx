@@ -6,6 +6,7 @@ import AppHeader from '@/components/legacy/AppHeader';
 import Splash from '@/components/legacy/Splash';
 import Toasts from '@/components/legacy/Toasts';
 import AppDrawer from '@/components/legacy/AppDrawer';
+import AppModals from '@/components/legacy/AppModals';
 
 export const metadata: Metadata = {
   title: 'Zikriyon AI — The Element of Intelligence',
@@ -74,6 +75,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <Splash />
         <AppHeader />
         <AppDrawer />
+        <AppModals />
         {children}
         <Toasts />
       </body>
