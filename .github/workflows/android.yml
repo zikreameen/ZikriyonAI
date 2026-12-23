@@ -1,0 +1,101 @@
+name: Android signed APK
+
+on:
+  push:
+    branches: [main]
+    tags: ['v*']
+    paths:
+      - 'android/**'
+      - 'capacitor.config.ts'
+      - 'mobile/**'
+      - 'package.json'
+      - '.github/workflows/android.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    name: Build & sign release APK
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Node 20
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: npm
+
+      - name: Set up JDK 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Sync Capacitor (web assets + plugins)
+        run: npx cap sync android
+
+      - name: Make gradlew executable
+        run: chmod +x android/gradlew
+
+      # The ZEAIPC keystore is committed in the repo (alias/password: ZEAIPC).
+      # If it is missing, generate the same one with keytool so the build never fails.
+      - name: Ensure release keystore
+        working-directory: android
+        run: |
+          if [ ! -f zeaipc-release.keystore ]; then
+            keytool -genkeypair -v \
+              -keystore zeaipc-release.keystore \
+              -storetype PKCS12 \
+              -alias ZEAIPC \
+              -keyalg RSA -keysize 2048 -validity 10000 \
+              -storepass ZEAIPC -keypass ZEAIPC \
+              -dname "CN=ZEAIPC, OU=ZikriyonAI, O=Zikr-E-Ameen Innovations & Programming Corporation, L=Ballia, ST=Uttar Pradesh, C=IN"
+          fi
+          ls -l zeaipc-release.keystore
+
+      - name: Build signed release APK
+        working-directory: android
+        env:
+          ZEAIPC_KEYSTORE: ../zeaipc-release.keystore
+          ZEAIPC_STORE_PASSWORD: ZEAIPC
+          ZEAIPC_KEY_ALIAS: ZEAIPC
+          ZEAIPC_KEY_PASSWORD: ZEAIPC
+        run: ./gradlew assembleRelease --no-daemon --stacktrace
+
+      - name: Rename APK
+        run: |
+          mkdir -p out
+          cp android/app/build/outputs/apk/release/app-release.apk \
+             "out/zikriyonai-${{ github.run_number }}.apk"
+          ls -lh out
+
+      - name: Verify signature
+        run: |
+          APKSIGNER=$(find "$ANDROID_HOME/build-tools" -name apksigner | sort | tail -1)
+          "$APKSIGNER" verify --print-certs "out/zikriyonai-${{ github.run_number }}.apk"
+
+      - name: Upload APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: zikriyonai-release-apk
+          path: out/*.apk
+          retention-days: 30
+
+      - name: Attach APK to release (tags only)
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: out/*.apk
+          name: ZikriyonAI ${{ github.ref_name }}
+          body: |
+            Signed with the ZEAIPC release key (alias `ZEAIPC`).
+            App loads https://zikriyonai.zeaipc.in

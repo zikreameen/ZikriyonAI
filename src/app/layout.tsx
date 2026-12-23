@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from 'next';
 import '@/styles/legacy.css';
 import '@/styles/features.css';
+import '@/styles/app.css';
 import AppHeader from '@/components/legacy/AppHeader';
 import Splash from '@/components/legacy/Splash';
 import Toasts from '@/components/legacy/Toasts';

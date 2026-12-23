@@ -1,0 +1,31 @@
+/* ==========================================================================
+   App-level fixes on top of the verbatim legacy.css / features.css.
+   Nothing here changes colours, spacing or typography of the original design —
+   it only removes the browser's default link underline inside the sidebars.
+   ========================================================================== */
+.brand,
+.brand-text b,
+.brand-text small,
+.zik-nav-item,
+.zik-nav-item span,
+.zik-nav-title,
+.history-item,
+.history-item *,
+.drawer a,
+.drawer button,
+.auth-switch a,
+.modal a {
+  text-decoration: none;
+}
+.brand:focus-visible,
+.zik-nav-item:focus-visible,
+.history-item:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 2px;
+}
+
+/* "Don't have an account? Sign up" — JSX collapses the space between the two nodes */
+.auth-switch span + button,
+.auth-switch span + a {
+  margin-left: 5px;
+}

@@ -4,12 +4,32 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 import { toast } from '@/lib/ui';
+import { signInWithGoogle, startPresence } from '@/lib/firebase';
 
 export default function AuthPageForm({ mode }: { mode: 'login' | 'signup' }) {
   const router = useRouter();
   const [form, setForm] = useState({ name: '', email: '', password: '' });
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
+  const [googleBusy, setGoogleBusy] = useState(false);
+
+  async function google() {
+    setGoogleBusy(true);
+    setError('');
+    try {
+      const r = await signInWithGoogle();
+      if (!r.ok || !r.user) {
+        setError(r.error ?? 'Google sign-in failed.');
+        return;
+      }
+      void startPresence(r.user);
+      toast('Signed in with Google', 'success');
+      router.push('/');
+      router.refresh();
+    } finally {
+      setGoogleBusy(false);
+    }
+  }
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();
@@ -70,6 +90,12 @@ export default function AuthPageForm({ mode }: { mode: 'login' | 'signup' }) {
               <span className="material-symbols-rounded">login</span> {busy ? 'Please wait…' : mode === 'signup' ? 'Create account' : 'Sign In'}
             </button>
           </form>
+
+          <div className="divider">OR</div>
+
+          <button type="button" className="btn btn-ghost btn-block" onClick={google} disabled={googleBusy}>
+            <span className="material-symbols-rounded">account_circle</span> {googleBusy ? 'Opening Google…' : 'Continue with Google'}
+          </button>
 
           <div className="auth-switch">
             <span>{mode === 'signup' ? 'Already have an account?' : "Don't have an account?"}</span>

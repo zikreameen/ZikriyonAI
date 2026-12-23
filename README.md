@@ -35,6 +35,8 @@ visual rule:
 |---|---|---|
 | Streaming chat | `/`, `POST /api/chat` | SSE proxy to `${ZIKRIYON_API_URL}/v1/chat/completions` with `stream: true`; Stop button aborts the upstream request; Markdown + highlighted code blocks + copy button; chats saved to `Conversation`/`Message`. `maxDuration = 60` for Vercel. |
 | Auth | `/login`, `/signup`, `/api/auth/*` | bcrypt hashes, HttpOnly JWT session cookie backed by a `Session` row (revocable on logout), `USER`/`ADMIN` roles, Zod validation, per-IP rate limits. |
+| Google sign-in | `Continue with Google` in the auth modal + `/login` | Firebase popup → ID token → `POST /api/auth/firebase` → token verified against Google's certificates → Postgres user upserted (`firebaseUid`, `photoUrl`, `provider`) → same HttpOnly session cookie. Same email = accounts linked, wallet untouched. |
+| Firebase mirror | `src/lib/firebase.ts`, `firestore.rules`, `database.rules.json` | Optional `users/{uid}` profile mirror in Firestore and `status/{uid}` presence in Realtime Database. Money, credits, orders and keys stay in Postgres only. |
 | Guests | `/` | `GUEST_DAILY_MESSAGES` free messages/day per IP+UA, counted in the `GuestQuota` table. |
 | Wallet & credits | `/billing`, `/api/billing/*` | 1 ZIK Credit = ₹0.01. Balance, ledger, daily login reward, referral codes, student requests, order history. |
 | UPI billing | `/api/billing/order`, `/api/billing/submit-utr` | Creates a `pending` `Order` with a unique `ZEA-XXXXXXXX` id, returns a UPI deep link + QR (generated server-side), accepts a 12-digit UTR (duplicate UTRs rejected). |
@@ -88,6 +90,7 @@ npm run build && npm start
 | `ZIKRIYON_MASTER_KEY` | `sk-arc-…` bearer used server-side for chat and `/v1/models`. |
 | `ZIKRIYON_ADMIN_TOKEN` | `X-Admin-Token` for `/admin/keys` and `/admin/usage`. |
 | `ZIKRIYON_MODEL` | Default model id (`zikriyonai-7b`). |
+| `FIREBASE_PROJECT_ID` | `zikriyon-ai` (default). Used to verify Google ID tokens. |
 | `NEXT_PUBLIC_APP_URL` | `https://zikriyonai.zeaipc.in` — cookies, metadata, share links. |
 | `NEXT_PUBLIC_API_BASE_URL` | `https://api.zikriyonai.zeaipc.in/v1` — public API base shown in the UI. |
 | `UPI_ID` / `UPI_NAME` | `zikreameen@okhdfcbank` / `Zikriyon AI`. |
@@ -155,12 +158,68 @@ disables proxy buffering so SSE arrives token by token.
 
 ---
 
+## 3b. Firebase (Google login) — ek baar ka setup
+
+Client config `src/lib/firebase.ts` me hardcoded hai, wahi project jo pehle tha (`zikriyon-ai`).
+Console me sirf teen cheezein check karni hain:
+
+1. Authentication → Sign-in method → **Google** enable.
+2. Authentication → Settings → Authorized domains: `zikriyonai.zeaipc.in`, `localhost`, aur Vercel preview domain.
+3. Firestore aur (optional) Realtime Database bana do, phir rules deploy karo:
+
+```bash
+npm i -g firebase-tools
+firebase login
+firebase use zikriyon-ai
+firebase deploy --only firestore:rules,database
+```
+
+`firestore.rules` / `database.rules.json` repo me hain aur default-deny hain — sirf apna `users/{uid}`
+aur apna `status/{uid}` likha ja sakta hai. Detail: `docs/FIREBASE.md`.
+
+Vercel par `FIREBASE_PROJECT_ID=zikriyon-ai` add kar dena (default bhi yahi hai).
+
+## 3c. Android APK (Capacitor + GitHub Actions)
+
+App Capacitor shell hai jo deployed site load karta hai (`capacitor.config.ts` → `server.url`),
+offline par `mobile/www/index.html` dikhata hai.
+
+* App ID: `in.zeaipc.zikriyon` · App name: **Zikriyon AI**
+* Keystore: `android/zeaipc-release.keystore` (PKCS12) · alias **ZEAIPC** · store + key password **ZEAIPC**
+* Workflow: `.github/workflows/android.yml` — har `main` push, tag `v*` ya manual run par
+  JDK 21 + Android SDK ke saath `assembleRelease` chalata hai, signature `apksigner` se verify karta hai,
+  APK artifact upload karta hai; tag push par GitHub Release me bhi attach karta hai.
+
+APK lena:
+
+```
+GitHub → Actions → "Android signed APK" → latest run → Artifacts → zikriyonai-release-apk
+```
+
+Local build (Android Studio ya SDK wale machine par):
+
+```bash
+npm ci && npx cap sync android
+cd android && ./gradlew assembleRelease
+# APK: android/app/build/outputs/apk/release/app-release.apk
+```
+
+> **Zaroori baat:** keystore repo me commit hai kyunki password `ZEAIPC` hai — iska matlab jiske paas repo
+> access hai wo aapke naam se APK sign kar sakta hai, aur Play Console me wahi key hamesha chahiye hogi.
+> Agar repo public rahega to Play App Signing on karke ise upload key banao, ya CI secrets
+> (`ZEAIPC_KEYSTORE` = base64, `ZEAIPC_STORE_PASSWORD`, `ZEAIPC_KEY_ALIAS`, `ZEAIPC_KEY_PASSWORD`) se
+> override kar do. Keystore kho gaya to Play par update nahi de paoge.
+
+Play Store ke liye AAB chahiye to workflow me `assembleRelease` ki jagah `bundleRelease` kar do
+(`android/app/build/outputs/bundle/release/app-release.aab`).
+
 ## 4. HTTP API (all under `/api`)
 
 | Method | Path | Auth | Purpose |
 |---|---|---|---|
 | POST | `/auth/signup` | — | Create account (+ welcome credits, optional `referral`). |
 | POST | `/auth/login` | — | Sign in, sets the session cookie. |
+| POST | `/auth/firebase` | — | Exchange a Firebase ID token (Google) for our session cookie. |
 | POST | `/auth/logout` | cookie | Revokes the session row. |
 | GET | `/auth/me` | optional | Current user, balance, guest allowance, default model. |
 | POST | `/chat` | optional | SSE stream: `meta` → `delta`… → `done` (or `error`). Guests limited per day. |
@@ -259,6 +318,14 @@ src/components/legacy/                 Splash, AppHeader, Welcome, Messages, Com
                                        AuthPageForm, SupportForm, Toasts
 src/lib/                    env, db, auth, credits, ratelimit, validation, zikriyon (EC2 client), catalog, brand, ui
 public/                     all original assets + branding, untouched
+firestore.rules             Firestore security rules (default deny, own profile only)
+database.rules.json         Realtime Database rules (presence only)
+firebase.json               firebase-tools config for `firebase deploy`
+docs/FIREBASE.md            Firebase + Postgres kaise saath chalte hain
+capacitor.config.ts         Android shell (loads https://zikriyonai.zeaipc.in)
+mobile/www/                 offline fallback page
+android/                    Capacitor Android project + zeaipc-release.keystore
+.github/workflows/          android.yml (signed APK), ci.yml (build check)
 deploy/                     nginx.conf, Caddyfile (only for self-hosting)
 ecosystem.config.js         PM2 (self-hosting)
 Dockerfile                  production image (self-hosting)

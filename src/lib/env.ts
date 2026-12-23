@@ -33,6 +33,9 @@ export const serverEnv = {
   get adminToken(): string {
     return required('ZIKRIYON_ADMIN_TOKEN');
   },
+  get firebaseProjectId(): string {
+    return process.env.FIREBASE_PROJECT_ID || 'zikriyon-ai';
+  },
   get model(): string {
     return process.env.ZIKRIYON_MODEL || 'zikriyonai-7b';
   },

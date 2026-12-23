@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState } from 'react';
 import { toast, type PanelName } from '@/lib/ui';
+import { signInWithGoogle, startPresence } from '@/lib/firebase';
 
 type Me = {
   user: { id: string; email: string; name: string | null; role: string; credits: number; referralCode: string; createdAt: string } | null;
@@ -28,6 +29,7 @@ export default function Modals({ model, onModel }: { model: string; onModel: (m:
   const [authMode, setAuthMode] = useState<'login' | 'signup'>('login');
   const [authError, setAuthError] = useState('');
   const [authBusy, setAuthBusy] = useState(false);
+  const [googleBusy, setGoogleBusy] = useState(false);
   const [form, setForm] = useState({ name: '', email: '', password: '' });
 
   const loadMe = useCallback(async () => {
@@ -115,6 +117,24 @@ export default function Modals({ model, onModel }: { model: string; onModel: (m:
       location.reload();
     } finally {
       setAuthBusy(false);
+    }
+  }
+
+  async function google() {
+    setGoogleBusy(true);
+    setAuthError('');
+    try {
+      const r = await signInWithGoogle();
+      if (!r.ok || !r.user) {
+        setAuthError(r.error ?? 'Google sign-in failed.');
+        return;
+      }
+      void startPresence(r.user);
+      toast('Signed in with Google', 'success');
+      setOpen(null);
+      location.reload();
+    } finally {
+      setGoogleBusy(false);
     }
   }
 
@@ -368,6 +388,12 @@ export default function Modals({ model, onModel }: { model: string; onModel: (m:
                 <span className="material-symbols-rounded">login</span> {authBusy ? 'Please wait…' : authMode === 'signup' ? 'Create account' : 'Sign In'}
               </button>
             </form>
+
+            <div className="divider">OR</div>
+
+            <button type="button" className="btn btn-ghost btn-block" id="auth-google" onClick={google} disabled={googleBusy}>
+              <span className="material-symbols-rounded">account_circle</span> {googleBusy ? 'Opening Google…' : 'Continue with Google'}
+            </button>
 
             <div className="auth-switch">
               <span id="auth-switch-text">{authMode === 'signup' ? 'Already have an account?' : "Don't have an account?"}</span>
