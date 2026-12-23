@@ -3,11 +3,12 @@ import { KeyboardAvoidingView, Platform, ScrollView, Text, View } from 'react-na
 import { useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Btn, Card, Field, Notice } from '../src/components/ui';
+import { useGoogleSignIn } from '../src/googleAuth';
 import { useApp } from '../src/store';
 import { font } from '../src/theme';
 
 export default function Login() {
-  const { theme, signIn, signUp } = useApp();
+  const { theme, signIn, signUp, refresh } = useApp();
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const [mode, setMode] = useState<'login' | 'signup'>('login');
@@ -16,6 +17,10 @@ export default function Login() {
   const [password, setPassword] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
+  const google = useGoogleSignIn(() => {
+    void refresh();
+    router.replace('/');
+  });
 
   async function submit() {
     setBusy(true);
@@ -60,10 +65,20 @@ export default function Login() {
           </Text>
         </Card>
 
-        <Text style={{ color: theme.text3, fontSize: 12, textAlign: 'center', lineHeight: 18 }}>
-          Google sign-in web app par hai (Firebase popup). Native app me abhi email/password se login karo — same account
-          dono jagah kaam karega.
-        </Text>
+        <Card style={{ gap: 10 }}>
+          <Btn
+            label="Continue with Google"
+            icon="account-circle"
+            variant="ghost"
+            onPress={() => void google.signIn()}
+            loading={google.busy}
+            disabled={!google.ready}
+          />
+          {google.error ? <Notice text={google.error} tone="err" /> : null}
+          <Text style={{ color: theme.text3, fontSize: 11, textAlign: 'center', lineHeight: 16 }}>
+            Google se login karne par wahi account banega jo web par hai (same Firebase project).
+          </Text>
+        </Card>
 
         <Btn label="Back to chat" variant="ghost" onPress={() => router.replace('/')} />
       </ScrollView>

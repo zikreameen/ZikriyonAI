@@ -10,13 +10,25 @@
     "android": {
       "package": "in.zeaipc.zikriyon.rn",
       "versionCode": 1,
-      "adaptiveIcon": { "backgroundColor": "#E3FDFF" },
-      "permissions": ["INTERNET"]
+      "adaptiveIcon": {
+        "backgroundColor": "#E3FDFF"
+      },
+      "permissions": [
+        "INTERNET"
+      ],
+      "googleServicesFile": "./google-services.json"
     },
     "extra": {
-      "apiUrl": "https://zikriyonai.zeaipc.in"
+      "apiUrl": "https://zikriyonai.zeaipc.in",
+      "googleWebClientId": "918029074446-q2q7j7e9dib2frr1735qt4585o6j4iho.apps.googleusercontent.com",
+      "googleAndroidClientId": "918029074446-fv6bfk2hi7plnmel5pflq4kvi6srmbon.apps.googleusercontent.com",
+      "firebaseProjectId": "zikriyon-ai"
     },
-    "plugins": ["expo-router"],
-    "experiments": { "typedRoutes": false }
+    "plugins": [
+      "expo-router"
+    ],
+    "experiments": {
+      "typedRoutes": false
+    }
   }
 }

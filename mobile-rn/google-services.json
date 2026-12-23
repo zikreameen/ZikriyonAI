@@ -1,0 +1,77 @@
+{
+  "project_info": {
+    "project_number": "918029074446",
+    "firebase_url": "https://zikriyon-ai-default-rtdb.asia-southeast1.firebasedatabase.app",
+    "project_id": "zikriyon-ai",
+    "storage_bucket": "zikriyon-ai.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:918029074446:android:f6f199c88eba8592b87c5f",
+        "android_client_info": {
+          "package_name": "in.zeaipc.ai.zikriyon"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "918029074446-2kisk2glecbq0n9rqo9ii9ksuppoi4s7.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "in.zeaipc.ai.zikriyon",
+            "certificate_hash": "1baa20da728c13177a9c268d84c81b16019cf324"
+          }
+        },
+        {
+          "client_id": "918029074446-8p18ge1f3p76v6scpqp5s7d94kvbk5lp.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyBDhlwQAJkxpz46uGdWcUZNq04c1XQsiIc"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "918029074446-8p18ge1f3p76v6scpqp5s7d94kvbk5lp.apps.googleusercontent.com",
+              "client_type": 3
+            }
+          ]
+        }
+      }
+    },
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:918029074446:android:989edc756fb5d681b87c5f",
+        "android_client_info": {
+          "package_name": "in.zeaipc.zikriyon.rn"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "918029074446-8p18ge1f3p76v6scpqp5s7d94kvbk5lp.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyBDhlwQAJkxpz46uGdWcUZNq04c1XQsiIc"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "918029074446-8p18ge1f3p76v6scpqp5s7d94kvbk5lp.apps.googleusercontent.com",
+              "client_type": 3
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
