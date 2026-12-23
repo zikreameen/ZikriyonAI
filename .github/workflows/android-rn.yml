@@ -1,0 +1,94 @@
+name: React Native APK (Expo)
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'mobile-rn/**'
+      - '.github/workflows/android-rn.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    name: Build & sign RN release APK
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: mobile-rn
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: npm
+          cache-dependency-path: mobile-rn/package-lock.json
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+        with:
+          packages: 'platform-tools platforms;android-35 build-tools;35.0.0'
+          log-accepted-android-sdk-licenses: true
+
+      - name: Install dependencies
+        run: npm ci || npm install
+
+      - name: Typecheck
+        run: npx tsc --noEmit
+
+      - name: Expo prebuild (android)
+        run: npx expo prebuild --platform android --no-install
+
+      - name: Inject ZEAIPC signing config
+        run: node ../scripts/inject-android-signing.mjs android/app/build.gradle
+
+      - name: Make gradlew executable
+        run: chmod +x android/gradlew
+
+      - name: Build signed release APK
+        working-directory: mobile-rn/android
+        env:
+          ZEAIPC_KEYSTORE: ${{ github.workspace }}/android/zeaipc-release.keystore
+          ZEAIPC_STORE_PASSWORD: ZEAIPC
+          ZEAIPC_KEY_ALIAS: ZEAIPC
+          ZEAIPC_KEY_PASSWORD: ZEAIPC
+        run: ./gradlew assembleRelease --no-daemon --stacktrace
+
+      - name: Collect APK
+        run: |
+          mkdir -p out
+          cp android/app/build/outputs/apk/release/app-release.apk out/zikriyonai-rn.apk
+          ls -lh out
+
+      - name: Verify signature
+        run: |
+          APKSIGNER=$(find "$ANDROID_HOME/build-tools" -name apksigner | sort | tail -1)
+          "$APKSIGNER" verify --print-certs out/zikriyonai-rn.apk
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: zikriyonai-rn-apk
+          path: mobile-rn/out/*.apk
+          retention-days: 30
+
+      - name: Publish latest RN release
+        if: github.ref == 'refs/heads/main'
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: rn-latest
+          name: Zikriyon AI — React Native APK
+          body: |
+            React Native (Expo) build — native screens, same design tokens and APIs.
+
+            **Download:** `zikriyonai-rn.apk` (below)
+            Run #${{ github.run_number }} · commit `${{ github.sha }}`
+          files: mobile-rn/out/zikriyonai-rn.apk
+          fail_on_unmatched_files: true

@@ -213,6 +213,38 @@ cd android && ./gradlew assembleRelease
 Play Store ke liye AAB chahiye to workflow me `assembleRelease` ki jagah `bundleRelease` kar do
 (`android/app/build/outputs/bundle/release/app-release.aab`).
 
+## 3d. React Native app (`mobile-rn/`)
+
+Do alag Android apps hain, dono ek hi backend use karti hain:
+
+| | `android/` (Capacitor) | `mobile-rn/` (React Native / Expo) |
+|---|---|---|
+| UI | Web app WebView me | Native screens (View/Text/FlatList) |
+| Design | 100% same (same CSS) | Same design tokens (`mobile-rn/src/theme.ts` — legacy.css se copy) |
+| Size | chhota (~3.4 MB) | bada (~25-30 MB) |
+| Release | `apk-latest` tag | `rn-latest` tag |
+
+Screens: chat (welcome + streaming + drawer), login/signup, keys, billing (plans + UPI + UTR), policies, settings (Light/Dark/Blue), admin (owner).
+
+Kaise chalayein:
+
+```bash
+cd mobile-rn
+npm install
+npx expo start          # Expo Go ya emulator
+npx expo run:android    # local device (Android SDK chahiye)
+```
+
+APK (GitHub Actions): push `mobile-rn/**` ya workflow manually chalao → **Actions → "React Native APK (Expo)"** →
+`zikriyonai-rn-apk` artifact, aur `rn-latest` release me bhi attach hota hai.
+
+Notes:
+* API base `mobile-rn/src/api.ts` me hai (`EXPO_PUBLIC_APP_URL`, default `https://zikriyonai.zeaipc.in`).
+* Session cookie AsyncStorage me rakhi jaati hai aur har request me `Cookie` header se bheji jaati hai.
+* SSE (streaming) `XMLHttpRequest.onprogress` se parse hota hai, kyunki RN ka `fetch` stream nahi padh sakta.
+* Catalog ke liye naya read-only endpoint: `GET /api/billing/catalog`.
+* Google sign-in abhi web app par hai (Firebase popup); native app me email/password se login hota hai — same account.
+
 ## 4. HTTP API (all under `/api`)
 
 | Method | Path | Auth | Purpose |

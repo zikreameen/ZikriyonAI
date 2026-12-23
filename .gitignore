@@ -20,3 +20,12 @@ android/app/src/main/assets/capacitor.config.json
 android/app/src/main/assets/capacitor.plugins.json
 android/capacitor-cordova-android-plugins
 out
+
+# React Native (Expo) app
+mobile-rn/node_modules
+mobile-rn/.expo
+mobile-rn/android
+mobile-rn/ios
+mobile-rn/out
+mobile-rn/dist
+mobile-rn/expo-env.d.ts

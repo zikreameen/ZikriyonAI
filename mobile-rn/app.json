@@ -1,0 +1,22 @@
+{
+  "expo": {
+    "name": "Zikriyon AI",
+    "slug": "zikriyonai",
+    "version": "1.0.0",
+    "scheme": "zikriyonai",
+    "orientation": "portrait",
+    "userInterfaceStyle": "automatic",
+    "newArchEnabled": false,
+    "android": {
+      "package": "in.zeaipc.zikriyon.rn",
+      "versionCode": 1,
+      "adaptiveIcon": { "backgroundColor": "#E3FDFF" },
+      "permissions": ["INTERNET"]
+    },
+    "extra": {
+      "apiUrl": "https://zikriyonai.zeaipc.in"
+    },
+    "plugins": ["expo-router"],
+    "experiments": { "typedRoutes": false }
+  }
+}
