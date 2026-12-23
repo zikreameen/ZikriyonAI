@@ -57,36 +57,17 @@ export default function AppHeader() {
           <span className="material-symbols-rounded">bolt</span>
           {(credits ?? 0).toLocaleString('en-IN')}
         </Link>
-        <button className="icon-btn" id="notification-btn-header" aria-label="Notifications" onClick={() => openPanel('profile')}>
-          <span className="material-symbols-rounded">notifications</span>
-          <span className="dot" id="notif-dot" style={{ display: 'none' }} />
-        </button>
         <button className="icon-btn" id="settings-btn" aria-label="Settings" onClick={() => openPanel('settings')}>
           <span className="material-symbols-rounded">tune</span>
         </button>
         <button
           className="icon-btn"
           id="user-profile-btn"
-          aria-label="Profile"
-          style={{ display: user ? 'grid' : 'none' }}
-          onClick={() => openPanel('profile')}
+          aria-label={user ? 'Account' : 'Sign in'}
+          onClick={() => openPanel(user ? 'profile' : 'auth')}
         >
-          <span className="material-symbols-rounded">person</span>
+          <span className="material-symbols-rounded">{user ? 'account_circle' : 'person'}</span>
         </button>
-        {user ? (
-          <button
-            className="auth-btn"
-            id="auth-toggle-btn"
-            onClick={() => openPanel('profile')}
-            style={{ maxWidth: 108, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}
-          >
-            {user.name || user.email.split('@')[0]}
-          </button>
-        ) : (
-          <button className="auth-btn" id="auth-toggle-btn" onClick={() => openPanel('auth')}>
-            Log In
-          </button>
-        )}
       </div>
     </header>
   );

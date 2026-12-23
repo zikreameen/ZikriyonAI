@@ -19,6 +19,7 @@ type Props = {
   credits: number | null;
   search: string;
   onSearch: (v: string) => void;
+  onNavigate?: (href: string) => void;
 };
 
 const NAV = [
@@ -46,6 +47,7 @@ export default function Drawer({
   credits,
   search,
   onSearch,
+  onNavigate,
 }: Props) {
   const filtered = conversations.filter((c) => c.title.toLowerCase().includes(search.toLowerCase()));
 
@@ -63,21 +65,26 @@ export default function Drawer({
           <div className="zik-nav-title">Account &amp; Billing</div>
           <div className="zik-nav">
             {NAV.map((n) => (
-              <Link key={n.label} className="zik-nav-item" href={n.href} onClick={onClose}>
+              <button
+                key={n.label}
+                type="button"
+                className="zik-nav-item"
+                onClick={() => (onNavigate ? onNavigate(n.href) : onClose())}
+              >
                 <span className="ni">
                   <span className="material-symbols-rounded">{n.icon}</span>
                 </span>
                 <span>{n.label}</span>
                 {n.badge && <span className="nb">{(credits ?? 0).toLocaleString('en-IN')}</span>}
-              </Link>
+              </button>
             ))}
             {user?.role === 'ADMIN' && (
-              <Link className="zik-nav-item" href="/admin" onClick={onClose}>
+              <button type="button" className="zik-nav-item" onClick={() => (onNavigate ? onNavigate('/admin') : onClose())}>
                 <span className="ni">
                   <span className="material-symbols-rounded">admin_panel_settings</span>
                 </span>
                 <span>Owner Panel</span>
-              </Link>
+              </button>
             )}
           </div>
 
@@ -161,9 +168,14 @@ export default function Drawer({
           <button className="btn btn-primary btn-block" id="new-chat-sidebar" style={{ marginTop: 8 }} onClick={onNew}>
             <span className="material-symbols-rounded">add_comment</span> New Chat
           </button>
-          <Link className="btn btn-ghost btn-block" href="/policies" style={{ marginTop: 8 }} onClick={onClose}>
+          <button
+            type="button"
+            className="btn btn-ghost btn-block"
+            style={{ marginTop: 8 }}
+            onClick={() => (onNavigate ? onNavigate('/policies') : onClose())}
+          >
             <span className="material-symbols-rounded">help</span> Help &amp; Policies
-          </Link>
+          </button>
         </div>
       </aside>
     </>

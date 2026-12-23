@@ -1,6 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useState } from 'react';
+import { useRouter } from 'next/navigation';
 import { toast, type PanelName } from '@/lib/ui';
 import { signInWithGoogle, startPresence } from '@/lib/firebase';
 
@@ -18,6 +19,7 @@ const THEMES: { id: string; label: string; swatch: string }[] = [
 ];
 
 export default function Modals({ model, onModel }: { model: string; onModel: (m: string) => void }) {
+  const router = useRouter();
   const [open, setOpen] = useState<PanelName | null>(null);
   const [me, setMe] = useState<Me | null>(null);
   const [models, setModels] = useState<Model[]>([]);
@@ -228,6 +230,40 @@ export default function Modals({ model, onModel }: { model: string; onModel: (m:
                 id="gradient-preview"
                 style={{ background: `linear-gradient(135deg,${accent1},${accent2})` }}
               />
+            </div>
+
+            <div className="sec">
+              <div className="sec-title">
+                <span className="material-symbols-rounded">apps</span> Features
+              </div>
+              {[
+                { icon: 'account_balance_wallet', label: 'Wallet & Credits', href: '/billing' },
+                { icon: 'workspace_premium', label: 'Plans & packs', href: '/billing' },
+                { icon: 'key', label: 'API Keys', href: '/keys' },
+                { icon: 'help', label: 'Help & Policies', href: '/policies' },
+                ...(user?.role === 'ADMIN' ? [{ icon: 'admin_panel_settings', label: 'Owner Panel', href: '/admin' }] : []),
+              ].map((f) => (
+                <button
+                  key={f.label}
+                  type="button"
+                  className="row"
+                  style={{ background: 'none', border: 'none', width: '100%', textAlign: 'left', cursor: 'pointer', fontFamily: 'inherit' }}
+                  onClick={() => {
+                    close();
+                    router.push(f.href);
+                  }}
+                >
+                  <span className="k" style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                    <span className="material-symbols-rounded" style={{ fontSize: 18 }}>
+                      {f.icon}
+                    </span>
+                    {f.label}
+                  </span>
+                  <span className="material-symbols-rounded" style={{ fontSize: 18, color: 'var(--text-3)' }}>
+                    chevron_right
+                  </span>
+                </button>
+              ))}
             </div>
 
             <div className="sec">

@@ -4,9 +4,9 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import Welcome from './legacy/Welcome';
 import Messages, { nowTime, type Msg } from './legacy/Messages';
 import Composer from './legacy/Composer';
-import Drawer, { type Conversation } from './legacy/Drawer';
 import Modals from './legacy/Modals';
 import { openPanel, toast } from '@/lib/ui';
+import type { Conversation } from './legacy/Drawer';
 
 type Me = {
   user: { id: string; email: string; name: string | null; role: string; credits: number } | null;
@@ -25,7 +25,6 @@ export default function ChatScreen() {
   const [input, setInput] = useState('');
   const [busy, setBusy] = useState(false);
   const [model, setModel] = useState('');
-  const [drawerOpen, setDrawerOpen] = useState(false);
   const [search, setSearch] = useState('');
 
   const abortRef = useRef<AbortController | null>(null);
@@ -53,16 +52,22 @@ export default function ChatScreen() {
     void loadConversations();
 
     function onOpen(e: Event) {
-      if ((e as CustomEvent<string>).detail === 'drawer') setDrawerOpen(true);
+      /* drawer root layout me hai (AppDrawer) */
     }
     function onNew() {
       newChat();
     }
     window.addEventListener('zik:open', onOpen);
     document.addEventListener('zik:new-chat', onNew);
+    function onOpenChat(e: Event) {
+      const id = (e as CustomEvent<string>).detail;
+      if (id) void openConversation(id);
+    }
+    window.addEventListener('zik:open-chat', onOpenChat);
     return () => {
       window.removeEventListener('zik:open', onOpen);
       document.removeEventListener('zik:new-chat', onNew);
+      window.removeEventListener('zik:open-chat', onOpenChat);
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [loadMe, loadConversations]);
@@ -77,13 +82,11 @@ export default function ChatScreen() {
     abortRef.current?.abort();
     setActiveId(null);
     setMessages([]);
-    setDrawerOpen(false);
   }
 
   async function openConversation(id: string) {
     if (busy) return;
     setActiveId(id);
-    setDrawerOpen(false);
     setMessages([]);
     const r = await fetch(`/api/conversations/${id}`, { cache: 'no-store' });
     if (!r.ok) {
@@ -310,21 +313,7 @@ export default function ChatScreen() {
         onOpenModel={() => openPanel('model')}
       />
 
-      <Drawer
-        open={drawerOpen}
-        onClose={() => setDrawerOpen(false)}
-        conversations={conversations}
-        activeId={activeId}
-        onOpen={(id) => void openConversation(id)}
-        onDelete={(id) => void deleteConversation(id)}
-        onNew={newChat}
-        user={user}
-        onSignOut={() => void signOut()}
-        onClearAll={() => void clearAll()}
-        credits={me?.user?.credits ?? null}
-        search={search}
-        onSearch={setSearch}
-      />
+      
 
       <Modals model={model || 'zikriyonai-7b'} onModel={setModel} />
     </>

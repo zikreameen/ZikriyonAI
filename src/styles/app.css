@@ -29,3 +29,67 @@
 .auth-switch span + a {
   margin-left: 5px;
 }
+
+/* ==========================================================================
+   Responsive layout — sirf spacing/flow, colours aur typography same.
+   ========================================================================== */
+
+/* tablet */
+@media (max-width: 900px) {
+  .zik-grid3 { grid-template-columns: repeat(2, 1fr); }
+  .zik-plans { grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); }
+  .zik-hero .big { font-size: 1.9rem; }
+}
+
+/* phone */
+@media (max-width: 640px) {
+  .head { padding: 8px 10px; gap: 6px; }
+  .brand-text small { display: none; }
+  .brand-text b { font-size: 0.95rem; }
+  .head-right { gap: 6px; }
+  .zik-pill { height: 34px; padding: 0 10px 0 8px; font-size: 0.76rem; }
+  .icon-btn { width: 36px; height: 36px; flex: 0 0 36px; }
+
+  .container { padding: 12px 12px 200px; }
+  .welcome { padding: 22px 4px 6px; }
+  .welcome .orb { width: 84px; height: 84px; margin-bottom: 14px; }
+  .welcome .orb img { width: 74px; height: 74px; }
+  .welcome h1 { font-size: 2rem; }
+  .welcome .sub { font-size: 0.92rem; }
+  .suggestions { grid-template-columns: 1fr; margin-top: 20px; gap: 9px; }
+
+  .composer-wrap { padding: 0 8px calc(8px + env(safe-area-inset-bottom)); }
+  .composer { border-radius: 20px; padding: 8px 8px 6px; }
+  .composer textarea { font-size: 0.95rem; }
+
+  .zik-grid3, .zik-grid2 { grid-template-columns: 1fr; }
+  .zik-plans { grid-template-columns: 1fr; }
+  .zik-hero { padding: 16px 14px; border-radius: 16px; }
+  .zik-hero .big { font-size: 1.7rem; }
+  .zik-inline { flex-direction: column; }
+  .zik-inline .btn { width: 100%; }
+  .zik-item { flex-wrap: wrap; }
+  .zik-item .amt { margin-left: auto; }
+
+  .modal { padding: 10px; align-items: flex-end; }
+  .modal-card { max-width: 100%; border-radius: 22px 22px 0 0; max-height: 92dvh; }
+  .modal-head { padding: 14px 16px; border-radius: 22px 22px 0 0; }
+  .modal-body { padding: 14px 16px 20px; gap: 12px; }
+
+  .drawer { width: min(92vw, 340px); }
+  .drawer-head { padding: calc(14px + env(safe-area-inset-top)) 14px 12px; }
+
+  .message.user-message { max-width: 92%; }
+  .message.bot-message { max-width: 100%; }
+  .msg-bubble { font-size: 0.92rem; padding: 11px 14px; }
+  .code-content { font-size: 0.74rem; }
+
+  .footer-inner { flex-direction: column; align-items: flex-start; gap: 6px; }
+}
+
+/* very small phones */
+@media (max-width: 380px) {
+  .brand-text b { font-size: 0.86rem; }
+  .zik-nav { grid-template-columns: 1fr; }
+  .zik-pill { padding: 0 8px; }
+}
