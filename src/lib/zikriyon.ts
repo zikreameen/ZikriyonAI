@@ -10,14 +10,17 @@ function authHeaders(kind: 'master' | 'admin'): Record<string, string> {
     : { 'X-Admin-Token': serverEnv.adminToken };
 }
 
+/**
+ * Gateway down / timeout par user ko sirf ek saaf line dikhti hai —
+ * URL, stack ya host details kabhi UI me nahi jaate (sirf server log me).
+ */
 function unreachable(e: unknown): ApiError {
-  const detail = e instanceof Error ? `${e.name}: ${e.message}` : String(e);
-  return new ApiError(
-    502,
-    `Cannot reach the Zikriyon AI gateway at ${serverEnv.apiUrl} (${detail}). ` +
-      `Check that the EC2 server is running and that this host can reach it.`,
-    { code: 'gateway_unreachable', apiUrl: serverEnv.apiUrl },
-  );
+  const name = e instanceof Error ? e.name : '';
+  const timedOut = name === 'TimeoutError' || name === 'AbortError';
+  console.error('[gateway]', timedOut ? 'timeout' : 'unreachable', serverEnv.apiUrl, e);
+  return new ApiError(502, timedOut ? 'Server down — thodi der me dobara try karein.' : 'Server down — thodi der me dobara try karein.', {
+    code: 'gateway_down',
+  });
 }
 
 async function upstream(path: string, init: RequestInit, kind: 'master' | 'admin'): Promise<Response> {

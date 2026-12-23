@@ -136,14 +136,15 @@ export async function POST(req: Request) {
         status: 'upstream_error',
         error: `${upstream.status} ${message}`,
       });
-      return Response.json(
-        {
-          error: `Zikriyon AI gateway replied ${upstream.status} ${upstream.statusText}: ${message}`,
-          upstreamStatus: upstream.status,
-          code: 'upstream_error',
-        },
-        { status: 502 },
-      );
+      console.error('[chat] gateway replied', upstream.status, message);
+      // User ko sirf saaf line — status/host details server log me rehti hain.
+      const friendly =
+        upstream.status >= 500
+          ? 'Server down — thodi der me dobara try karein.'
+          : upstream.status === 429
+            ? 'Abhi bahut load hai — thodi der baad try karein.'
+            : 'AI service abhi jawab nahi de raha — thodi der baad try karein.';
+      return Response.json({ error: friendly, code: 'upstream_error' }, { status: 502 });
     }
 
     const contentType = upstream.headers.get('content-type') || '';
