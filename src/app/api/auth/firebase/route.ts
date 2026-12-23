@@ -1,5 +1,7 @@
 import { z } from 'zod';
-import { decodeProtectedHeader, importX509, jwtVerify, type KeyLike } from 'jose';
+import { decodeProtectedHeader, importX509, jwtVerify } from 'jose';
+
+type VerifyKey = Awaited<ReturnType<typeof importX509>>;
 import { prisma } from '@/lib/db';
 import { ApiError, errorResponse, getIp, ok, parseBody } from '@/lib/api';
 import { createSession } from '@/lib/auth';
@@ -22,7 +24,7 @@ const schema = z.object({ idToken: z.string().min(20) });
  */
 const GOOGLE_CERTS_URL = 'https://www.googleapis.com/robot/v1/metadata/x509/securetoken@system.gserviceaccount.com';
 
-type CertCache = { certs: Record<string, string>; expiresAt: number; keys: Map<string, KeyLike> };
+type CertCache = { certs: Record<string, string>; expiresAt: number; keys: Map<string, VerifyKey> };
 let certCache: CertCache | null = null;
 
 async function googleCerts(): Promise<CertCache> {
@@ -51,7 +53,7 @@ async function googleCerts(): Promise<CertCache> {
   return certCache;
 }
 
-async function keyForToken(idToken: string): Promise<KeyLike> {
+async function keyForToken(idToken: string): Promise<VerifyKey> {
   const cache = await googleCerts();
   let kid: string | undefined;
   try {
