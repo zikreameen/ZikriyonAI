@@ -54,7 +54,10 @@ export const serverEnv = {
   get dailyReward(): number {
     return Number(process.env.DAILY_LOGIN_REWARD_CREDITS || 25);
   },
-  get referralReward(): number {
-    return Number(process.env.REFERRAL_REWARD_CREDITS || 200);
+  get referralInviter(): number {
+    return Number(process.env.REFERRAL_INVITER_CREDITS || 200);
+  },
+  get referralInvitee(): number {
+    return Number(process.env.REFERRAL_INVITEE_CREDITS || 100);
   },
 };

@@ -7,6 +7,7 @@ export const BRAND = {
   domain: 'https://zikriyonai.zeaipc.in',
   apiBaseUrl: process.env.NEXT_PUBLIC_API_BASE_URL || 'https://api.zikriyonai.zeaipc.in/v1',
   supportEmail: process.env.NEXT_PUBLIC_SUPPORT_EMAIL || 'support@zeaipc.in',
+  whatsapp: process.env.NEXT_PUBLIC_WHATSAPP || '',
   upiId: process.env.UPI_ID || 'zikreameen@okhdfcbank',
   upiName: process.env.UPI_NAME || 'Zikriyon AI',
   tagline: 'Ask anything in Hindi, Hinglish, or English.',

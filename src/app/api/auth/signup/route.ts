@@ -4,7 +4,6 @@ import { signupSchema } from '@/lib/validation';
 import { createSession, hashPassword, makeReferralCode } from '@/lib/auth';
 import { creditWallet } from '@/lib/credits';
 import { serverEnv } from '@/lib/env';
-import { REWARDS } from '@/lib/catalog';
 import { enforceRateLimit } from '@/lib/ratelimit';
 
 export const runtime = 'nodejs';
@@ -48,8 +47,9 @@ export async function POST(req: Request) {
     if (bonus > 0) await creditWallet(user.id, bonus, 'signup_bonus', { note: 'Welcome credits' });
 
     if (inviter) {
-      const inviterReward = REWARDS.referral.inviter;
-      const inviteeReward = REWARDS.referral.invitee;
+      // referrer ko zyada, naye user ko kam
+      const inviterReward = serverEnv.referralInviter;
+      const inviteeReward = serverEnv.referralInvitee;
       await creditWallet(inviter.id, inviterReward, 'referral', {
         refId: user.id,
         note: `Referral: ${email} joined`,

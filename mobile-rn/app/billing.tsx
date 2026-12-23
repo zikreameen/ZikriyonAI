@@ -3,6 +3,7 @@ import { Image, ScrollView, Text, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import * as Linking from 'expo-linking';
+import * as Clipboard from 'expo-clipboard';
 import { Badge, Btn, Card, Empty, Field, Notice, SectionTitle } from '../src/components/ui';
 import { useApp } from '../src/store';
 import { billingApi, type Plan } from '../src/api';
@@ -52,6 +53,45 @@ export default function Billing() {
     }
   }
 
+  async function claimFree(p: Plan) {
+    setBusy(true);
+    setError('');
+    try {
+      const d = await billingApi.claimFree(p.id);
+      setNotice(`${p.name} activate ho gaya — ${d.order.credits} credits mile`);
+      await load();
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Activate nahi ho paya');
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function requestAccess(p: Plan) {
+    if (!user) return;
+    setBusy(true);
+    setError('');
+    try {
+      await billingApi.requestAccess({ name: user.name || user.email.split('@')[0], email: user.email, planId: p.id, planName: p.name, price: p.price });
+      setNotice('Request bhej di — team ek working day me reply karegi');
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Request fail');
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  function share(kind: 'wa' | 'mail') {
+    const code = data?.referral.code ?? '';
+    const link = `https://zikriyonai.zeaipc.in/signup?ref=${code}`;
+    const text = `Zikriyon AI try karo. Mera referral code: ${code} — signup par free credits milenge: ${link}`;
+    const url =
+      kind === 'wa'
+        ? `https://wa.me/?text=${encodeURIComponent(text)}`
+        : `mailto:?subject=${encodeURIComponent('Zikriyon AI invite')}&body=${encodeURIComponent(text)}`;
+    void Linking.openURL(url);
+  }
+
   async function submitUtr() {
     if (!pay || utr.length !== 12) return;
     setBusy(true);
@@ -88,6 +128,12 @@ export default function Billing() {
       {notice ? <Notice text={notice} tone="ok" /> : null}
       {!user ? <Notice text="Sign in karke wallet dekho." tone="warn" /> : null}
 
+      <View style={{ flexDirection: 'row', gap: 8 }}>
+        <Btn label="WhatsApp" icon="chat" variant="ghost" onPress={() => share('wa')} style={{ flex: 1 }} />
+        <Btn label="Email" icon="mail" variant="ghost" onPress={() => share('mail')} style={{ flex: 1 }} />
+        <Btn label="Copy code" icon="content-copy" variant="ghost" onPress={() => void Clipboard.setStringAsync(data?.referral.code ?? '')} style={{ flex: 1 }} />
+      </View>
+
       <View style={{ flexDirection: 'row', gap: 8, flexWrap: 'wrap' }}>
         {['recharge', 'sub', 'pack', 'pass', 'student'].map((g) => (
           <Btn key={g} label={g} variant={group === g ? 'primary' : 'ghost'} onPress={() => setGroup(g)} style={{ paddingVertical: 8, paddingHorizontal: 12 }} />
@@ -106,7 +152,17 @@ export default function Billing() {
             {p.credits > 0 ? `${p.credits.toLocaleString('en-IN')} credits` : 'No credit grant'}
             {p.validityDays ? ` · ${p.validityDays} days` : ''}
           </Text>
-          {p.price && p.credits > 0 ? <Btn label="Pay with UPI" icon="qr-code" onPress={() => void buy(p)} loading={busy} /> : null}
+          {p.price !== null && p.price > 0 && p.credits > 0 ? (
+            <Btn label="Pay with UPI" icon="qr-code" onPress={() => void buy(p)} loading={busy} />
+          ) : p.price === 0 && p.credits > 0 ? (
+            <Btn label="Activate free" icon="redeem" onPress={() => void claimFree(p)} loading={busy} />
+          ) : p.price === 0 ? (
+            <Btn label="Included" variant="ghost" onPress={() => undefined} disabled />
+          ) : p.price !== null ? (
+            <Btn label="Request access" icon="mail" variant="ghost" onPress={() => void requestAccess(p)} loading={busy} />
+          ) : (
+            <Btn label="Contact sales" icon="support-agent" variant="ghost" onPress={() => share('mail')} />
+          )}
         </Card>
       ))}
 

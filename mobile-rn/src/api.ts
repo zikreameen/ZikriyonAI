@@ -224,6 +224,23 @@ export const billingApi = {
   submitUtr: (orderId: string, utr: string) =>
     api<{ message: string }>('/api/billing/submit-utr', { method: 'POST', body: JSON.stringify({ orderId, utr }) }),
   dailyReward: () => api<{ message: string; balance?: number }>('/api/billing/daily-reward', { method: 'POST' }),
+  claimFree: (planId: string) =>
+    api<{ order: { orderId: string; credits: number }; balance: number }>('/api/billing/claim-free', {
+      method: 'POST',
+      body: JSON.stringify({ planId }),
+    }),
+  requestAccess: (input: { name: string; email: string; planId: string; planName: string; price: number | null }) =>
+    api<{ ticket: { id: string } }>('/api/support', {
+      method: 'POST',
+      body: JSON.stringify({
+        name: input.name,
+        email: input.email,
+        type: 'sales',
+        message: `Access request: ${input.planName} (${input.planId}) — ${
+          input.price !== null ? `₹${input.price}` : 'custom pricing'
+        }. Please enable it on my account.`,
+      }),
+    }),
 };
 
 export type AdminOrder = {

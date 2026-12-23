@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { GROUPS, PLANS, planCredits, type Plan } from '@/lib/catalog';
 import { copyText, toast } from '@/lib/ui';
+import { BRAND } from '@/lib/brand';
 
 type Overview = {
   balance: number;
@@ -31,6 +32,7 @@ export default function BillingPanel() {
   const [pay, setPay] = useState<Payment | null>(null);
   const [utr, setUtr] = useState('');
   const [busy, setBusy] = useState(false);
+  const [me, setMe] = useState<{ email: string; name: string | null } | null>(null);
 
   const load = useCallback(async () => {
     const me = await fetch('/api/auth/me', { cache: 'no-store' }).then((r) => r.json());
@@ -39,6 +41,7 @@ export default function BillingPanel() {
       return;
     }
     setAuthed(true);
+    setMe(me.user ? { email: me.user.email, name: me.user.name } : null);
     const r = await fetch('/api/billing/overview', { cache: 'no-store' });
     const d = (await r.json()) as Overview & { error?: string };
     if (!r.ok) {
@@ -77,6 +80,53 @@ export default function BillingPanel() {
       }
       setPay(d);
       setUtr('');
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function claimFree(plan: Plan) {
+    setBusy(true);
+    try {
+      const res = await fetch('/api/billing/claim-free', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ planId: plan.id }),
+      });
+      const d = (await res.json()) as { balance?: number; order?: { credits: number }; error?: string };
+      if (!res.ok) {
+        toast(d.error ?? 'Activate nahi ho paya', 'error');
+        return;
+      }
+      toast(`${plan.name} activate ho gaya — ${d.order?.credits ?? 0} credits mil gaye`, 'success');
+      if (typeof d.balance === 'number') {
+        window.dispatchEvent(new CustomEvent('zik:credits', { detail: { balance: d.balance } }));
+      }
+      await load();
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function requestAccess(plan: Plan) {
+    setBusy(true);
+    try {
+      const res = await fetch('/api/support', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          name: me?.name || me?.email?.split('@')[0] || 'Customer',
+          email: me?.email || 'unknown@example.com',
+          type: 'sales',
+          message: `Access request: ${plan.name} (${plan.id}) — ${plan.price !== null ? `₹${plan.price}` : 'custom pricing'}. Please enable it on my account.`,
+        }),
+      });
+      const d = (await res.json()) as { error?: string };
+      if (!res.ok) {
+        toast(d.error ?? 'Request bhej nahi paya', 'error');
+        return;
+      }
+      toast('Request bhej di — team ek working day me reply karegi', 'success');
     } finally {
       setBusy(false);
     }
@@ -164,7 +214,9 @@ export default function BillingPanel() {
         <div className="zik-stat">
           <small>Referrals</small>
           <b>{data?.referral.invited ?? 0}</b>
-          <span>{data?.referral.code ?? '—'}</span>
+          <span>
+            aapko +{data?.referral.inviterReward ?? 200} · dost ko +{data?.referral.inviteeReward ?? 100}
+          </span>
         </div>
         <div className="zik-stat">
           <small>Orders</small>
@@ -182,8 +234,30 @@ export default function BillingPanel() {
             copyText(`${location.origin}/signup?ref=${data.referral.code}`).then(() => toast('Invite link copied', 'success'));
           }}
         >
-          <span className="material-symbols-rounded">share</span> Invite link
+          <span className="material-symbols-rounded">link</span> Copy link
         </button>
+        <a
+          className="btn btn-ghost"
+          style={{ flex: 1 }}
+          href={`https://wa.me/?text=${encodeURIComponent(
+            `Zikriyon AI try karo — mera referral code ${data?.referral.code ?? ''}. Signup par tumhe ${data?.referral.inviteeReward ?? 100} free credits milenge: ${typeof location !== 'undefined' ? location.origin : ''}/signup?ref=${data?.referral.code ?? ''}`,
+          )}`}
+          target="_blank"
+          rel="noopener noreferrer"
+        >
+          <span className="material-symbols-rounded">chat</span> WhatsApp
+        </a>
+        <a
+          className="btn btn-ghost"
+          style={{ flex: 1 }}
+          href={`mailto:?subject=${encodeURIComponent('Zikriyon AI — invite')}&body=${encodeURIComponent(
+            `Zikriyon AI try karo. Mera referral code: ${data?.referral.code ?? ''}
+Signup par tumhe ${data?.referral.inviteeReward ?? 100} free credits milenge:
+${typeof location !== 'undefined' ? location.origin : ''}/signup?ref=${data?.referral.code ?? ''}`,
+          )}`}
+        >
+          <span className="material-symbols-rounded">mail</span> Email
+        </a>
         <button className="btn btn-ghost" style={{ flex: 1 }} onClick={() => void load()}>
           <span className="material-symbols-rounded">refresh</span> Refresh
         </button>
@@ -219,10 +293,34 @@ export default function BillingPanel() {
                 <button className="btn btn-primary btn-block" style={{ marginTop: 'auto' }} onClick={() => void buy(p)} disabled={busy}>
                   Pay with UPI
                 </button>
+              ) : price === 0 && amount > 0 ? (
+                <button className="btn btn-primary btn-block" style={{ marginTop: 'auto' }} onClick={() => void claimFree(p)} disabled={busy}>
+                  Activate free
+                </button>
+              ) : price === 0 ? (
+                <button className="btn btn-ghost btn-block" style={{ marginTop: 'auto' }} disabled>
+                  Included
+                </button>
+              ) : price !== null ? (
+                <button className="btn btn-ghost btn-block" style={{ marginTop: 'auto' }} onClick={() => void requestAccess(p)} disabled={busy}>
+                  Request access
+                </button>
               ) : (
-                <a className="btn btn-ghost btn-block" style={{ marginTop: 'auto' }} href="mailto:support@zeaipc.in?subject=Zikriyon%20AI%20plan%20enquiry">
-                  Contact sales
-                </a>
+                <div style={{ display: 'flex', flexDirection: 'column', gap: 6, marginTop: 'auto' }}>
+                  <a className="btn btn-ghost btn-block" href={`mailto:${BRAND.supportEmail}?subject=${encodeURIComponent(`Zikriyon AI — ${p.name} enquiry`)}`}>
+                    Email us
+                  </a>
+                  {BRAND.whatsapp ? (
+                    <a
+                      className="btn btn-ghost btn-block"
+                      href={`https://wa.me/${BRAND.whatsapp}?text=${encodeURIComponent(`Hi Zikriyon AI, mujhe ${p.name} ke baare me jaanna hai.`)}`}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                    >
+                      WhatsApp
+                    </a>
+                  ) : null}
+                </div>
               )}
             </div>
           );

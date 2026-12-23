@@ -3,7 +3,6 @@ import { errorResponse, noStore, ok } from '@/lib/api';
 import { requireUser } from '@/lib/auth';
 import { getBalance } from '@/lib/credits';
 import { serverEnv } from '@/lib/env';
-import { REWARDS } from '@/lib/catalog';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -30,8 +29,8 @@ export async function GET() {
         referral: {
           code: user.referralCode,
           invited: referred,
-          inviterReward: REWARDS.referral.inviter,
-          inviteeReward: REWARDS.referral.invitee,
+          inviterReward: serverEnv.referralInviter,
+          inviteeReward: serverEnv.referralInvitee,
         },
         transactions: txns.map((t) => ({
           id: t.id,
