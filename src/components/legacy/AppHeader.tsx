@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { openPanel } from '@/lib/ui';
+import ServerStatus from './ServerStatus';
 
 type Me = { user: { id: string; email: string; name: string | null; role: string; credits: number } | null };
 
@@ -49,6 +50,7 @@ export default function AppHeader() {
         </div>
       </div>
       <div className="head-right">
+        <ServerStatus />
         <Link
           href="/billing"
           className={`zik-pill ${credits !== null && credits < 50 ? 'low' : ''}`}

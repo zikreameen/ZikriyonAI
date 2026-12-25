@@ -245,6 +245,34 @@ Notes:
 * Catalog ke liye naya read-only endpoint: `GET /api/billing/catalog`.
 * Google sign-in abhi web app par hai (Firebase popup); native app me email/password se login hota hai — same account.
 
+## 3e. EC2 idle auto-stop (paise bachane ke liye)
+
+Jab pichle `IDLE_MINUTES` (default 30) minute me koi chat/API request na aaye, EC2 khud
+shutdown ho jata hai (EC2 → Stop = $0/hr compute; models aur data disk par safe rehte hain).
+Boot ke baad 5 minute ka grace period hota hai taaki server start hote hi band na ho.
+
+Script: `deploy/auto-stop-idle.sh` — last activity `atomicarc-gateway` ke SQLite
+`/data/gateway.db` ke `usage_logs` table se padhta hai (fallback: gateway log file ka mtime).
+
+**Install (EC2 par, 2 commands):**
+
+```bash
+sudo install -m 755 deploy/auto-stop-idle.sh /opt/atomicarc/auto-stop-idle.sh
+( sudo crontab -l 2>/dev/null; echo "*/5 * * * * /opt/atomicarc/auto-stop-idle.sh >> /var/log/auto-stop-idle.log 2>&1" ) | sudo crontab -
+```
+
+Test karne ke liye (shutdown nahi hoga):
+
+```bash
+DRY_RUN=1 IDLE_MINUTES=0 GRACE_MINUTES=0 /opt/atomicarc/auto-stop-idle.sh
+```
+
+Badalna ho to cron line me env daal do: `IDLE_MINUTES=45 /opt/atomicarc/auto-stop-idle.sh`.
+Root cron se chalta hai, isliye `sudo shutdown` ke liye sudoers ki zaroorat nahi.
+
+Note: `/api/status` (header badge) sirf `GET /health` ping karta hai — wo `usage_logs` me
+nahi likha jaata, isliye status badge server ko jagta nahi rakhta.
+
 ## 4. HTTP API (all under `/api`)
 
 | Method | Path | Auth | Purpose |

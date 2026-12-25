@@ -148,3 +148,60 @@
   .copy-chip-label { display: none; }
   .copy-chip.is-block .copy-chip-label { display: inline; }
 }
+
+/* ==========================================================================
+   Code preview (sandboxed iframe) + Python runner — legacy tokens hi use hote hain
+   ========================================================================== */
+.code-preview-modal .modal-card.code-preview-card { max-width: 980px; width: 100%; }
+.code-preview-body { gap: 10px; }
+.code-preview-toolbar {
+  display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap;
+}
+.code-preview-toggle { display: flex; gap: 6px; }
+.code-preview-frame-wrap {
+  display: flex; justify-content: center; background: var(--surface-2);
+  border: 1px solid var(--border); border-radius: 14px; padding: 10px;
+}
+.code-preview-frame {
+  width: 100%; height: 62vh; border: 1px solid var(--border-strong); border-radius: 10px;
+  background: #fff; transition: width 0.25s var(--ease);
+}
+.code-preview-frame.mobile { width: 390px; max-width: 100%; height: 62vh; }
+@media (max-width: 640px) {
+  .code-preview-frame, .code-preview-frame.mobile { height: 55vh; }
+  .code-preview-frame.mobile { width: 100%; }
+}
+
+.py-runner { border-top: 1px solid rgba(255, 255, 255, 0.08); padding: 9px 12px 11px; background: rgba(255, 255, 255, 0.03); }
+.py-runner-bar { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.py-runner-status { font-size: 0.76rem; color: var(--text-2); margin-top: 8px; }
+.py-runner-out { margin-top: 9px; display: flex; flex-direction: column; gap: 8px; }
+.py-runner-label { font-size: 0.62rem; font-weight: 800; letter-spacing: 0.09em; text-transform: uppercase; color: #7dd3fc; margin-bottom: 3px; }
+.py-runner-pre {
+  margin: 0; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 0.78rem; line-height: 1.55; white-space: pre-wrap; word-break: break-word;
+  background: rgba(0, 0, 0, 0.28); border-radius: 8px; padding: 9px 11px; color: #e6edf3; max-height: 220px; overflow: auto;
+}
+
+/* ==========================================================================
+   Server status badge (header) — .zik-pill jaisa hi look, green/amber dot
+   ========================================================================== */
+.zik-status {
+  display: inline-flex; align-items: center; gap: 6px;
+  height: 38px; padding: 0 12px; border-radius: 99px; cursor: pointer;
+  background: var(--surface); color: var(--text-2);
+  border: 1px solid var(--border); box-shadow: var(--shadow-xs);
+  font-family: inherit; font-size: 0.76rem; font-weight: 800; letter-spacing: -0.01em;
+  white-space: nowrap; transition: all 0.25s var(--ease);
+}
+.zik-status:hover { border-color: var(--border-strong); transform: translateY(-1px); }
+.zik-status-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--text-3); flex: 0 0 8px; }
+.zik-status.is-online { color: var(--ok); }
+.zik-status.is-online .zik-status-dot { background: var(--ok); box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.6); animation: zikPulse 2s infinite; }
+.zik-status.is-sleeping { color: var(--warn); border-color: rgba(245, 158, 11, 0.45); background: rgba(245, 158, 11, 0.12); }
+.zik-status.is-sleeping .zik-status-dot { background: var(--warn); }
+@keyframes zikPulse { 70% { box-shadow: 0 0 0 7px rgba(16, 185, 129, 0); } 100% { box-shadow: 0 0 0 0 rgba(16, 185, 129, 0); } }
+@media (max-width: 640px) {
+  .zik-status { height: 34px; padding: 0 10px; }
+  .zik-status-label { display: none; }
+}
