@@ -100,25 +100,25 @@ export default function PythonRunner({ code, runSignal = 0 }: { code: string; ru
 
   const busy = state === 'loading' || state === 'running';
 
+  // Run button sirf code-block header me hai (compact). Yahan sirf output, Clear aur time.
+  const hasSomething = state !== 'idle' || Boolean(output) || Boolean(stderr) || ms !== null;
+
   return (
     <div className="py-runner">
-      <div className="py-runner-bar">
-        <button className="btn btn-primary btn-sm" onClick={() => void run()} disabled={busy}>
-          <span className="material-symbols-rounded" style={{ fontSize: 16 }}>
-            play_arrow
-          </span>{' '}
-          {busy ? (state === 'loading' ? 'Loading Python runtime…' : 'Running…') : 'Run Python'}
-        </button>
-        {(output || stderr || state !== 'idle') && (
-          <button className="btn btn-ghost btn-sm" onClick={clear} disabled={state === 'loading'}>
-            <span className="material-symbols-rounded" style={{ fontSize: 16 }}>
-              backspace
-            </span>{' '}
-            Clear
-          </button>
-        )}
-        {ms !== null && <span className="tiny">⏱ {ms} ms</span>}
-      </div>
+      {hasSomething && (
+        <div className="py-runner-bar">
+          {busy && <span className="py-runner-status" style={{ marginTop: 0 }}>{state === 'loading' ? 'Loading Python runtime…' : 'Running…'}</span>}
+          {(output || stderr || state === 'done') && (
+            <button className="btn btn-ghost btn-sm" onClick={clear} disabled={state === 'loading'}>
+              <span className="material-symbols-rounded" style={{ fontSize: 16 }}>
+                backspace
+              </span>{' '}
+              Clear
+            </button>
+          )}
+          {ms !== null && <span className="tiny">⏱ {ms} ms</span>}
+        </div>
+      )}
 
       {state === 'loading' && <div className="py-runner-status">Loading Python runtime… (pehli baar thoda time lagta hai)</div>}
 
