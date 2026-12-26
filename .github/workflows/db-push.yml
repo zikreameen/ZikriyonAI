@@ -1,0 +1,26 @@
+name: DB push (schema)
+
+# One-time (ya schema change ke baad) Prisma schema ko production Postgres me push karta hai.
+# Zaroori: GitHub repo → Settings → Secrets and variables → Actions me secret DATABASE_URL daalo
+# (wahi value jo Vercel ke Environment Variables me DATABASE_URL hai).
+on:
+  workflow_dispatch:
+
+jobs:
+  push:
+    name: prisma db push
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: npm
+
+      - run: npm ci
+
+      - name: Push schema to database
+        run: npx prisma db push
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
