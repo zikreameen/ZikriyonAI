@@ -239,6 +239,16 @@ export default function AppDrawer() {
     }
   }
 
+  function startIncognitoChat() {
+    setOpen(false);
+    if (pathname !== '/') {
+      router.push('/');
+      setTimeout(() => document.dispatchEvent(new CustomEvent('zik:incognito-chat')), 400);
+    } else {
+      document.dispatchEvent(new CustomEvent('zik:incognito-chat'));
+    }
+  }
+
   return (
     <Drawer
       open={open}
@@ -253,6 +263,7 @@ export default function AppDrawer() {
       onPin={(id, pinned) => void pinConversation(id, pinned)}
       onExport={(id, format) => void exportConversation(id, format)}
       onNew={newChat}
+      onIncognito={startIncognitoChat}
       onClearAll={() => void clearAll()}
       user={me}
       onSignOut={() => void signOut()}

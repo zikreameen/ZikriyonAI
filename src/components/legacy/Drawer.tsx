@@ -21,7 +21,8 @@ type Props = {
   onExport?: (id: string, format: 'md' | 'json' | 'txt' | 'print') => void;
   onNew: () => void;
   user: { email: string; name: string | null; role: string } | null;
-  onSignOut: () => void;
+  onSignOut?: () => void;
+  onIncognito?: () => void;
   onClearAll: () => void;
   credits: number | null;
   search: string;
@@ -55,6 +56,7 @@ export default function Drawer({
   onNew,
   user,
   onSignOut,
+  onIncognito,
   onClearAll,
   credits,
   search,
@@ -201,9 +203,9 @@ export default function Drawer({
           </div>
         </div>
         <div className="drawer-foot">
-          {user && (
-            <button className="btn btn-ghost btn-block" id="logout-btn" onClick={onSignOut}>
-              <span className="material-symbols-rounded">logout</span> Sign Out
+          {onIncognito && (
+            <button className="btn btn-ghost btn-block" id="incognito-chat-sidebar" onClick={onIncognito} title="Incognito chat — kuch save nahi hoga">
+              <span className="material-symbols-rounded">visibility_off</span> Incognito chat
             </button>
           )}
           <button className="btn btn-primary btn-block" id="new-chat-sidebar" style={{ marginTop: 8 }} onClick={onNew}>

@@ -110,10 +110,20 @@ export default function ChatScreen() {
       if (id) void openConversation(id);
     }
     window.addEventListener('zik:open-chat', onOpenChat);
+    function onIncognitoChat() {
+      // Sidebar ka 'Incognito chat' button -> naya khaali chat, incognito ON
+      abortRef.current?.abort();
+      setActiveId(null);
+      setMessages([]);
+      setIncognito(true);
+      toast('Incognito ON — ye chat save nahi hogi', 'info');
+    }
+    document.addEventListener('zik:incognito-chat', onIncognitoChat);
     return () => {
       window.removeEventListener('zik:open', onOpen);
       document.removeEventListener('zik:new-chat', onNew);
       window.removeEventListener('zik:open-chat', onOpenChat);
+      document.removeEventListener('zik:incognito-chat', onIncognitoChat);
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [loadMe, loadConversations]);
