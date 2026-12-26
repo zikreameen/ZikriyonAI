@@ -107,10 +107,11 @@ server modules (`src/lib/env.ts`) and are never prefixed `NEXT_PUBLIC_`.
 2. **Import the repo** at <https://vercel.com/new> → framework preset **Next.js** (auto-detected). Root directory `/`.
 3. **Add the environment variables** below (Project → Settings → Environment Variables), for Production *and* Preview.
 4. **Deploy.** `postinstall` runs `prisma generate`; the build runs it again. Nothing else is needed on Vercel.
-   `vercel.json` sets the build command to `npm run build` — isliye Vercel dashboard me agar koi custom Build Command
-   (jaise `npx prisma db push … && node prisma/seed.mjs && npm run build`) set hai to `vercel.json` wala hi chalega.
-   Schema push / seed Vercel build me nahi chalte (Prisma Postgres free tier par har build me `db push` karne se
-   `too many connections for role "prisma_migration"` aata hai). Schema badalne par ek baar khud chalao:
+   `vercel.json` ka build command `node scripts/vercel-build.mjs` hai (dashboard ki setting ko override karta hai).
+   Wo script pehle `prisma db push --skip-generate` chalati hai (retry ke saath) — schema apne aap sync ho jata hai —
+   aur phir `npm run build` (prisma generate + next build). Agar db push fail ho jaye (Prisma Postgres free tier par
+   kabhi `too many connections for role "prisma_migration"` aata hai) to build rukta nahi, warning ke saath aage badh
+   jaata hai; aise case me ek baar khud chalao:
 
    ```bash
    DATABASE_URL="postgresql://…" npx prisma db push
