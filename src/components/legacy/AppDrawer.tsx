@@ -53,6 +53,61 @@ export default function AppDrawer() {
     void load();
   }, [pathname, load]);
 
+  // App-like swipe: left edge se right swipe -> drawer khule; drawer khula ho to left swipe -> band
+  useEffect(() => {
+    const EDGE = 36; // startX isse kam = edge se shuru
+    const MIN_DX = 55; // minimum horizontal travel
+    let startX = 0;
+    let startY = 0;
+    let tracking = false;
+    let ignore = false;
+
+    const isIgnored = (target: EventTarget | null) => {
+      const el = target as Element | null;
+      if (!el || typeof el.closest !== 'function') return false;
+      return !!el.closest(
+        'pre, code, .code-block, .code-content, .code-preview-frame, .table-wrap, .zik-code, input, textarea, select, [data-no-swipe]',
+      );
+    };
+
+    const onStart = (e: TouchEvent) => {
+      if (e.touches.length !== 1) {
+        tracking = false;
+        return;
+      }
+      const t = e.touches[0];
+      startX = t.clientX;
+      startY = t.clientY;
+      ignore = isIgnored(e.target);
+      tracking = true;
+    };
+
+    const onEnd = (e: TouchEvent) => {
+      if (!tracking) return;
+      tracking = false;
+      if (ignore) return;
+      const t = e.changedTouches[0];
+      const dx = t.clientX - startX;
+      const dy = t.clientY - startY;
+      // mostly horizontal hi maano, vertical scroll kabhi na toote
+      if (Math.abs(dx) < MIN_DX || Math.abs(dy) > Math.abs(dx) * 0.75) return;
+
+      if (!open && startX < EDGE && dx > 0) {
+        setOpen(true);
+        void load();
+      } else if (open && dx < 0) {
+        setOpen(false);
+      }
+    };
+
+    document.addEventListener('touchstart', onStart, { passive: true });
+    document.addEventListener('touchend', onEnd, { passive: true });
+    return () => {
+      document.removeEventListener('touchstart', onStart);
+      document.removeEventListener('touchend', onEnd);
+    };
+  }, [open, load]);
+
   function go(href: string) {
     setOpen(false);
     if (href === '/' || !href) router.push('/');
