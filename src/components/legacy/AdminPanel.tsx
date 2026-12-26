@@ -25,6 +25,10 @@ export default function AdminPanel() {
   const [students, setStudents] = useState<StudentReq[]>([]);
   const [users, setUsers] = useState<UserRow[]>([]);
   const [busy, setBusy] = useState(false);
+  const [adjustUser, setAdjustUser] = useState<UserRow | null>(null);
+  const [adjustAmount, setAdjustAmount] = useState('');
+  const [adjustReason, setAdjustReason] = useState('');
+  const [adjustBusy, setAdjustBusy] = useState(false);
 
   const loadStats = useCallback(async () => {
     const r = await fetch('/api/admin/stats', { cache: 'no-store' });
@@ -50,6 +54,38 @@ export default function AdminPanel() {
     const r = await fetch('/api/admin/users', { cache: 'no-store' });
     if (r.ok) setUsers(((await r.json()) as { users: UserRow[] }).users);
   }, []);
+
+  async function submitAdjust(e: React.FormEvent) {
+    e.preventDefault();
+    if (!adjustUser) return;
+    const amount = Number(adjustAmount);
+    if (!Number.isInteger(amount) || amount === 0) {
+      toast('Amount 0 ke alawa poora number daalo (jaise 5000 ya -100)', 'error');
+      return;
+    }
+    setAdjustBusy(true);
+    try {
+      const res = await fetch('/api/admin/users/credits', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ userId: adjustUser.id, amount, reason: adjustReason || undefined }),
+      });
+      const d = (await res.json()) as { balance?: number; amount?: number; error?: string };
+      if (!res.ok) {
+        toast(d.error ?? 'Adjust nahi hua', 'error');
+        return;
+      }
+      const newBalance = d.balance ?? adjustUser.credits;
+      setUsers((prev) => prev.map((u) => (u.id === adjustUser.id ? { ...u, credits: newBalance } : u)));
+      toast(`${amount > 0 ? '+' : ''}${amount} credits · ${adjustUser.email} ka naya balance ${newBalance.toLocaleString('en-IN')}`, 'success');
+      setAdjustUser(null);
+      setAdjustAmount('');
+      setAdjustReason('');
+      void loadStats();
+    } finally {
+      setAdjustBusy(false);
+    }
+  }
 
   useEffect(() => {
     void loadStats();
@@ -249,8 +285,73 @@ export default function AdminPanel() {
                 </small>
               </div>
               <span className="amt">{u.credits.toLocaleString('en-IN')}</span>
+              <button
+                className="btn btn-ghost btn-sm"
+                style={{ marginLeft: 8 }}
+                title="Manually grant or deduct credits"
+                onClick={() => {
+                  setAdjustUser(u);
+                  setAdjustAmount('');
+                  setAdjustReason('');
+                }}
+              >
+                <span className="material-symbols-rounded" style={{ fontSize: 16 }}>
+                  add_card
+                </span>{' '}
+                + / − Credits
+              </button>
             </div>
           ))}
+        </div>
+      )}
+
+      {adjustUser && (
+        <div className="modal active" role="dialog" aria-label="Adjust credits">
+          <div className="modal-card" style={{ maxWidth: 420 }}>
+            <div className="modal-head">
+              <h2>Adjust credits</h2>
+              <button className="modal-close" onClick={() => setAdjustUser(null)} aria-label="Close">
+                <span className="material-symbols-rounded">close</span>
+              </button>
+            </div>
+            <div className="modal-body">
+              <p style={{ margin: 0 }}>
+                <b>{adjustUser.name || adjustUser.email}</b>
+                <br />
+                <span className="tiny">
+                  {adjustUser.email} · abhi {adjustUser.credits.toLocaleString('en-IN')} credits
+                </span>
+              </p>
+              <form onSubmit={submitAdjust} style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+                <input
+                  className="input"
+                  type="number"
+                  step="1"
+                  inputMode="numeric"
+                  placeholder="Amount — 5000 (grant) ya -100 (deduct)"
+                  value={adjustAmount}
+                  onChange={(e) => setAdjustAmount(e.target.value)}
+                  autoFocus
+                  required
+                />
+                <input
+                  className="input"
+                  placeholder="Reason (optional) — e.g. Owner testing, Friend bonus"
+                  value={adjustReason}
+                  onChange={(e) => setAdjustReason(e.target.value)}
+                  maxLength={200}
+                />
+                <div style={{ display: 'flex', gap: 8 }}>
+                  <button className="btn btn-primary" type="submit" disabled={adjustBusy} style={{ flex: 1 }}>
+                    {adjustBusy ? 'Applying…' : Number(adjustAmount) < 0 ? 'Deduct' : 'Grant'}
+                  </button>
+                  <button className="btn btn-ghost" type="button" onClick={() => setAdjustUser(null)} disabled={adjustBusy}>
+                    Cancel
+                  </button>
+                </div>
+              </form>
+            </div>
+          </div>
         </div>
       )}
 
