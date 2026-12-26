@@ -152,24 +152,97 @@
 /* ==========================================================================
    Code preview (sandboxed iframe) + Python runner — legacy tokens hi use hote hain
    ========================================================================== */
-.code-preview-modal .modal-card.code-preview-card { max-width: 980px; width: 100%; }
-.code-preview-body { gap: 10px; }
-.code-preview-toolbar {
-  display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap;
+/* Full-screen code preview (React portal on document.body) */
+.code-preview-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 9999;
+  display: flex;
+  flex-direction: column;
+  width: 100vw;
+  height: 100dvh;
+  background: var(--surface-solid);
 }
-.code-preview-toggle { display: flex; gap: 6px; }
-.code-preview-frame-wrap {
-  display: flex; justify-content: center; background: var(--surface-2);
-  border: 1px solid var(--border); border-radius: 14px; padding: 10px;
+.code-preview-top {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: nowrap;
+  padding: 9px 12px;
+  padding-top: calc(9px + env(safe-area-inset-top));
+  background: var(--surface-solid);
+  border-bottom: 1px solid var(--border);
+  overflow-x: auto;
+  overflow-y: hidden;
+  scrollbar-width: none;
+}
+.code-preview-top::-webkit-scrollbar { display: none; }
+.code-preview-title {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex: 0 0 auto;
+  white-space: nowrap;
+  font-size: 0.86rem;
+  font-weight: 800;
+  color: var(--text);
+}
+.code-preview-title .material-symbols-rounded { font-size: 18px; color: var(--primary); }
+.code-preview-lang {
+  font-size: 0.64rem;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  padding: 2px 7px;
+  border-radius: 7px;
+  background: var(--primary-soft);
+  color: var(--primary);
+}
+.code-preview-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex: 0 0 auto;
+  white-space: nowrap;
+}
+.code-preview-actions .btn {
+  white-space: nowrap;
+  flex: 0 0 auto;
+  gap: 4px;
+  padding: 7px 10px;
+  font-size: 0.74rem;
+}
+.code-preview-actions .btn .material-symbols-rounded { font-size: 16px; }
+.code-preview-close { color: var(--err); }
+
+.code-preview-stage {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+  justify-content: center;
+  align-items: stretch;
+  padding: 10px;
+  background: var(--surface-2);
+  overflow: auto;
 }
 .code-preview-frame {
-  width: 100%; height: 62vh; border: 1px solid var(--border-strong); border-radius: 10px;
-  background: #fff; transition: width 0.25s var(--ease);
+  width: 100%;
+  height: 100%;
+  border: 1px solid var(--border-strong);
+  border-radius: 10px;
+  background: #fff;
+  transition: width 0.25s var(--ease);
 }
-.code-preview-frame.mobile { width: 390px; max-width: 100%; height: 62vh; }
+.code-preview-frame.mobile { width: 390px; max-width: 100%; }
+
 @media (max-width: 640px) {
-  .code-preview-frame, .code-preview-frame.mobile { height: 55vh; }
-  .code-preview-frame.mobile { width: 100%; }
+  .code-preview-stage { padding: 6px; }
+  .code-preview-frame, .code-preview-frame.mobile { width: 100%; height: 100%; border-radius: 8px; }
+  .code-preview-title > span:nth-child(2) { display: none; } /* sirf icon + lang, jagah bachti hai */
+  .code-preview-actions .btn { padding: 6px 8px; font-size: 0.7rem; }
 }
 
 .py-runner { border-top: 1px solid rgba(255, 255, 255, 0.08); padding: 9px 12px 11px; background: rgba(255, 255, 255, 0.03); }

@@ -1,17 +1,36 @@
 'use client';
 
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
+import { createPortal } from 'react-dom';
 
 type Props = { code: string; lang: string; onClose: () => void };
 
 /**
- * HTML / SVG live preview — strictly sandboxed iframe (allow-scripts only, no
- * allow-same-origin) so AI/user scripts can never touch cookies or the session.
- * Runs entirely in the browser: zero server cost.
+ * HTML / SVG live preview — full-screen React portal on document.body (pehle message
+ * bubble ke andar render hota tha aur header/composer se clip ho jaata tha).
+ * iframe strictly sandboxed hai: sandbox="allow-scripts" only — koi allow-same-origin nahi.
+ * Sab kuch browser me chalta hai: zero server cost.
  */
 export default function CodePreview({ code, lang, onClose }: Props) {
   const [nonce, setNonce] = useState(0);
   const [width, setWidth] = useState<'desktop' | 'mobile'>('desktop');
+  const [mounted, setMounted] = useState(false);
+
+  useEffect(() => setMounted(true), []);
+
+  // body scroll lock + Esc se close
+  useEffect(() => {
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    function onKey(e: KeyboardEvent) {
+      if (e.key === 'Escape') onClose();
+    }
+    window.addEventListener('keydown', onKey);
+    return () => {
+      document.body.style.overflow = prevOverflow;
+      window.removeEventListener('keydown', onKey);
+    };
+  }, [onClose]);
 
   const srcDoc = useMemo(() => {
     if (lang === 'svg') {
@@ -20,67 +39,90 @@ export default function CodePreview({ code, lang, onClose }: Props) {
     return code;
   }, [code, lang]);
 
-  return (
-    <div className="modal active code-preview-modal" role="dialog" aria-label="Code preview">
-      <div className="modal-card code-preview-card">
-        <div className="modal-head">
-          <h2>
-            <span className="material-symbols-rounded" style={{ fontSize: 18, verticalAlign: '-4px', marginRight: 6 }}>
-              preview
-            </span>
-            Live preview · {lang.toUpperCase()}
-          </h2>
-          <button className="modal-close" onClick={onClose} aria-label="Close preview">
+  function openInBrowser() {
+    const blob = new Blob([srcDoc], { type: 'text/html;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    window.open(url, '_blank', 'noopener,noreferrer');
+    // tab ko load hone ka time do, phir URL revoke
+    setTimeout(() => URL.revokeObjectURL(url), 60_000);
+  }
+
+  function download() {
+    const blob = new Blob([srcDoc], { type: 'text/html;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = 'preview.html';
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 10_000);
+  }
+
+  if (!mounted) return null;
+
+  return createPortal(
+    <div className="code-preview-overlay" role="dialog" aria-modal="true" aria-label="Live code preview">
+      <div className="code-preview-top">
+        <div className="code-preview-title">
+          <span className="material-symbols-rounded">preview</span>
+          <span>Live preview</span>
+          <span className="code-preview-lang">{lang.toUpperCase()}</span>
+        </div>
+
+        <div className="code-preview-actions">
+          <button type="button" className="btn btn-ghost btn-sm" onClick={() => setNonce((n) => n + 1)} title="Reload preview">
+            <span className="material-symbols-rounded">refresh</span>
+            <span>Refresh</span>
+          </button>
+
+          <button
+            type="button"
+            className={`btn btn-sm ${width === 'desktop' ? 'btn-primary' : 'btn-ghost'}`}
+            onClick={() => setWidth('desktop')}
+            title="Desktop width"
+            aria-pressed={width === 'desktop'}
+          >
+            <span className="material-symbols-rounded">desktop_windows</span>
+            <span>Desktop</span>
+          </button>
+          <button
+            type="button"
+            className={`btn btn-sm ${width === 'mobile' ? 'btn-primary' : 'btn-ghost'}`}
+            onClick={() => setWidth('mobile')}
+            title="Mobile width (390px)"
+            aria-pressed={width === 'mobile'}
+          >
+            <span className="material-symbols-rounded">smartphone</span>
+            <span>Mobile</span>
+          </button>
+
+          <button type="button" className="btn btn-ghost btn-sm" onClick={openInBrowser} title="Open in a new browser tab">
+            <span className="material-symbols-rounded">open_in_new</span>
+            <span>Open</span>
+          </button>
+          <button type="button" className="btn btn-ghost btn-sm" onClick={download} title="Download preview.html">
+            <span className="material-symbols-rounded">download</span>
+            <span>Download</span>
+          </button>
+
+          <button type="button" className="btn btn-ghost btn-sm code-preview-close" onClick={onClose} aria-label="Close preview" title="Close">
             <span className="material-symbols-rounded">close</span>
+            <span>Close</span>
           </button>
         </div>
-        <div className="modal-body code-preview-body">
-          <div className="code-preview-toolbar">
-            <button className="btn btn-ghost btn-sm" onClick={() => setNonce((n) => n + 1)}>
-              <span className="material-symbols-rounded" style={{ fontSize: 16 }}>
-                refresh
-              </span>{' '}
-              Refresh
-            </button>
-            <div className="code-preview-toggle">
-              <button
-                className={`btn btn-sm ${width === 'desktop' ? 'btn-primary' : 'btn-ghost'}`}
-                onClick={() => setWidth('desktop')}
-                title="Desktop width"
-              >
-                <span className="material-symbols-rounded" style={{ fontSize: 16 }}>
-                  desktop_windows
-                </span>{' '}
-                Desktop
-              </button>
-              <button
-                className={`btn btn-sm ${width === 'mobile' ? 'btn-primary' : 'btn-ghost'}`}
-                onClick={() => setWidth('mobile')}
-                title="Mobile width"
-              >
-                <span className="material-symbols-rounded" style={{ fontSize: 16 }}>
-                  smartphone
-                </span>{' '}
-                Mobile
-              </button>
-            </div>
-          </div>
-
-          <div className="code-preview-frame-wrap">
-            <iframe
-              key={nonce}
-              className={`code-preview-frame ${width}`}
-              sandbox="allow-scripts"
-              srcDoc={srcDoc}
-              title="Sandboxed preview"
-            />
-          </div>
-
-          <p className="tiny" style={{ margin: 0 }}>
-            Sandboxed preview — scripts chalte hain, par aapke account/cookies tak access nahi hai.
-          </p>
-        </div>
       </div>
-    </div>
+
+      <div className="code-preview-stage">
+        <iframe
+          key={nonce}
+          className={`code-preview-frame ${width}`}
+          sandbox="allow-scripts"
+          srcDoc={srcDoc}
+          title="Sandboxed preview"
+        />
+      </div>
+    </div>,
+    document.body,
   );
 }
