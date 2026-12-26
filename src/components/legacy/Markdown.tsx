@@ -50,7 +50,14 @@ function CodeBlock({ code, lang }: { code: string; lang: string }) {
 }
 
 
+/** Stream ke beech khuli ``` fence (adhoora code block) — band karke render karo, warna markdown toot jata hai. */
+function closeFence(text: string): string {
+  const fences = (text.match(/```/g) || []).length;
+  return fences % 2 === 1 ? `${text}\n\`\`\`` : text;
+}
+
 export default function Markdown({ children }: { children: string }) {
+  const source = closeFence(children ?? '');
   return (
     <ReactMarkdown
       remarkPlugins={[remarkGfm]}
@@ -76,7 +83,7 @@ export default function Markdown({ children }: { children: string }) {
         },
       }}
     >
-      {children}
+      {source}
     </ReactMarkdown>
   );
 }

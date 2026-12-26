@@ -22,6 +22,12 @@ function sse(obj: unknown): Uint8Array {
   return new TextEncoder().encode(`data: ${JSON.stringify(obj)}\n\n`);
 }
 
+/** Adhoora stream (timeout / stop) ho to bhi markdown na toote — khuli ``` fence band kar do. */
+function closeFence(text: string): string {
+  const fences = (text.match(/```/g) || []).length;
+  return fences % 2 === 1 ? `${text}\n\`\`\`` : text;
+}
+
 export async function POST(req: Request) {
   let user: Awaited<ReturnType<typeof getCurrentUser>> = null;
   try {
@@ -161,8 +167,37 @@ export async function POST(req: Request) {
         let aborted = false;
         const push = (o: unknown) => controller.enqueue(sse(o));
 
+        // Stream ke bahar declare — finally block me bhi chahiye
+        let assistantMsgId: string | null = null;
+        let lastFlush = Date.now();
+        let flushedLen = 0;
+        let savedFinal = false;
+
+        const flush = async (final = false) => {
+          if (!assistantMsgId) return;
+          if (!final && text.length === flushedLen) return;
+          flushedLen = text.length;
+          try {
+            await prisma.message.update({ where: { id: assistantMsgId }, data: { content: closeFence(text) } });
+          } catch (e) {
+            console.error('[chat] flush failed', e);
+          }
+        };
+
         try {
           push({ type: 'meta', conversationId, model, guestRemaining: user ? undefined : guestRemaining });
+
+          // Assistant row pehle hi bana dete hain — stream beech me toot jaye to bhi content save rahe.
+          if (user && conversationId) {
+            try {
+              const row = await prisma.message.create({
+                data: { conversationId, userId: user.id, role: 'assistant', content: '', model },
+              });
+              assistantMsgId = row.id;
+            } catch (e) {
+              console.error('[chat] assistant row create failed', e);
+            }
+          }
 
           if (isJson) {
             const data = (await upstream.json()) as {
@@ -173,6 +208,7 @@ export async function POST(req: Request) {
             promptTokens = data.usage?.prompt_tokens ?? 0;
             completionTokens = data.usage?.completion_tokens ?? 0;
             if (text) push({ type: 'delta', text });
+            await flush(true);
           } else if (upstream.body) {
             const reader = upstream.body.getReader();
             const decoder = new TextDecoder();
@@ -198,6 +234,10 @@ export async function POST(req: Request) {
                     if (delta) {
                       text += delta;
                       push({ type: 'delta', text: delta });
+                      if (assistantMsgId && Date.now() - lastFlush > 1800) {
+                        lastFlush = Date.now();
+                        await flush();
+                      }
                     }
                     if (chunk.usage) {
                       promptTokens = chunk.usage.prompt_tokens ?? promptTokens;
@@ -230,33 +270,28 @@ export async function POST(req: Request) {
               balance = current;
             }
             if (conversationId) {
-              await prisma.message.create({
-                data: {
-                  conversationId,
-                  userId: user.id,
-                  role: 'assistant',
-                  content: text,
-                  model,
-                  promptTokens,
-                  completionTokens,
-                  credits: charged,
-                },
-              });
-              await prisma.conversation.update({ where: { id: conversationId }, data: { updatedAt: new Date() } });
-
-              // Firebase mirror (Firestore + RTDB) — Postgres source of truth hai, ye best-effort hai
-              const conv = await prisma.conversation.findUnique({
-                where: { id: conversationId },
-                select: { id: true, title: true, model: true, updatedAt: true },
-              });
-              const allMsgs = await prisma.message.findMany({
-                where: { conversationId },
-                orderBy: { createdAt: 'asc' },
-                select: { id: true, role: true, content: true, createdAt: true, credits: true },
-              });
-              if (conv) {
-                await mirrorChatToFirebase(user.id, conv, allMsgs).catch(() => undefined);
+              const finalText = closeFence(text);
+              if (assistantMsgId) {
+                await prisma.message.update({
+                  where: { id: assistantMsgId },
+                  data: { content: finalText, promptTokens, completionTokens, credits: charged },
+                });
+              } else {
+                await prisma.message.create({
+                  data: {
+                    conversationId,
+                    userId: user.id,
+                    role: 'assistant',
+                    content: finalText,
+                    model,
+                    promptTokens,
+                    completionTokens,
+                    credits: charged,
+                  },
+                });
               }
+              savedFinal = true;
+              await prisma.conversation.update({ where: { id: conversationId }, data: { updatedAt: new Date() } });
             }
           }
 
@@ -298,6 +333,27 @@ export async function POST(req: Request) {
             error: message,
           }).catch(() => undefined);
         } finally {
+          // Stream timeout / stop / disconnect — jo bhi text aaya wo save karo (adhoora hi sahi)
+          if (!savedFinal && assistantMsgId) {
+            await flush(true).catch(() => undefined);
+          }
+          // Firebase mirror (Firestore + RTDB) — best-effort, har case me
+          if (user && conversationId && assistantMsgId) {
+            try {
+              const conv = await prisma.conversation.findUnique({
+                where: { id: conversationId },
+                select: { id: true, title: true, model: true, updatedAt: true },
+              });
+              const allMsgs = await prisma.message.findMany({
+                where: { conversationId },
+                orderBy: { createdAt: 'asc' },
+                select: { id: true, role: true, content: true, createdAt: true, credits: true },
+              });
+              if (conv) await mirrorChatToFirebase(user.id, conv, allMsgs).catch(() => undefined);
+            } catch (err) {
+              console.error('[chat] firebase mirror failed', err);
+            }
+          }
           req.signal.removeEventListener('abort', onClientAbort);
           try {
             controller.close();
