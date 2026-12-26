@@ -392,9 +392,10 @@ export default function ChatScreen() {
 
   function regenerate(index: number) {
     for (let i = index - 1; i >= 0; i--) {
-      if (messages[i].role === 'user') {
+      const prevMsg = messages[i];
+      if (prevMsg?.role === 'user') {
         setMessages((prev) => prev.slice(0, index));
-        void send(messages[i].content);
+        void send(prevMsg.content ?? '');
         return;
       }
     }
@@ -419,7 +420,7 @@ export default function ChatScreen() {
           messages={messages}
           onRegenerate={regenerate}
           onEdit={(i) => {
-            setInput(messages[i].content);
+            setInput(messages[i]?.content ?? '');
             document.getElementById('query')?.focus();
           }}
         />

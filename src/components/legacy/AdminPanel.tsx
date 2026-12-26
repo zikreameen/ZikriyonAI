@@ -1,7 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { toast } from '@/lib/ui';
 import CopyChip from './CopyChip';
 
@@ -14,7 +14,7 @@ type Order = { id: string; orderId: string; buyer: string; buyerName: string | n
 type StudentReq = { id: string; email: string; fullName: string; college: string; course: string; year: string; studentEmail: string; proofUrl: string | null };
 type UserRow = { id: string; email: string; name: string | null; role: string; credits: number; conversations: number; orders: number; keys: number; createdAt: string };
 
-const inr = (n: number) => `₹${n.toLocaleString('en-IN')}`;
+const inr = (n: number) => `₹${(Number.isFinite(n) ? n : 0).toLocaleString('en-IN')}`;
 
 export default function AdminPanel() {
   const [state, setState] = useState<'loading' | 'denied' | 'ok'>('loading');
@@ -25,10 +25,12 @@ export default function AdminPanel() {
   const [students, setStudents] = useState<StudentReq[]>([]);
   const [users, setUsers] = useState<UserRow[]>([]);
   const [busy, setBusy] = useState(false);
-  const [adjustUser, setAdjustUser] = useState<UserRow | null>(null);
-  const [adjustAmount, setAdjustAmount] = useState('');
-  const [adjustReason, setAdjustReason] = useState('');
-  const [adjustBusy, setAdjustBusy] = useState(false);
+  const [qId, setQId] = useState('');
+  const [qAmount, setQAmount] = useState('');
+  const [qReason, setQReason] = useState('');
+  const [qBusy, setQBusy] = useState(false);
+  const [qNotice, setQNotice] = useState<{ ok: boolean; text: string } | null>(null);
+  const qBoxRef = useRef<HTMLDivElement | null>(null);
 
   const loadStats = useCallback(async () => {
     const r = await fetch('/api/admin/stats', { cache: 'no-store' });
@@ -55,35 +57,47 @@ export default function AdminPanel() {
     if (r.ok) setUsers(((await r.json()) as { users: UserRow[] }).users);
   }, []);
 
-  async function submitAdjust(e: React.FormEvent) {
+  async function applyCredits(e: React.FormEvent) {
     e.preventDefault();
-    if (!adjustUser) return;
-    const amount = Number(adjustAmount);
-    if (!Number.isInteger(amount) || amount === 0) {
-      toast('Amount 0 ke alawa poora number daalo (jaise 5000 ya -100)', 'error');
+    const identifier = qId.trim();
+    const amount = Number(qAmount);
+    if (!identifier) {
+      setQNotice({ ok: false, text: 'Email ya User ID daalo.' });
       return;
     }
-    setAdjustBusy(true);
+    if (!Number.isInteger(amount) || amount === 0) {
+      setQNotice({ ok: false, text: 'Amount 0 ke alawa poora number daalo (jaise 5000 ya -100).' });
+      return;
+    }
+    setQBusy(true);
+    setQNotice(null);
     try {
       const res = await fetch('/api/admin/users/credits', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ userId: adjustUser.id, amount, reason: adjustReason || undefined }),
+        body: JSON.stringify({ identifier, amount, reason: qReason.trim() || undefined }),
       });
-      const d = (await res.json()) as { balance?: number; amount?: number; error?: string };
+      const d = (await res.json()) as { balanceCredits?: number; email?: string; error?: string };
       if (!res.ok) {
-        toast(d.error ?? 'Adjust nahi hua', 'error');
+        setQNotice({ ok: false, text: d.error ?? 'Adjust nahi hua.' });
         return;
       }
-      const newBalance = d.balance ?? adjustUser.credits;
-      setUsers((prev) => prev.map((u) => (u.id === adjustUser.id ? { ...u, credits: newBalance } : u)));
-      toast(`${amount > 0 ? '+' : ''}${amount} credits · ${adjustUser.email} ka naya balance ${newBalance.toLocaleString('en-IN')}`, 'success');
-      setAdjustUser(null);
-      setAdjustAmount('');
-      setAdjustReason('');
-      void loadStats();
+      const newBalance = d.balanceCredits ?? 0;
+      setQNotice({
+        ok: true,
+        text: `${amount > 0 ? '+' : ''}${amount} credits · ${d.email ?? identifier} ka naya balance ${newBalance.toLocaleString('en-IN')}`,
+      });
+      setQAmount('');
+      setQReason('');
+      // users list turant update + stats refresh
+      setUsers((prev) =>
+        prev.map((u) => (u.id === d.email || u.email.toLowerCase() === String(d.email ?? '').toLowerCase() ? { ...u, credits: newBalance } : u)),
+      );
+      await Promise.all([loadStats(), loadUsers()]);
+    } catch (err) {
+      setQNotice({ ok: false, text: err instanceof Error ? err.message : 'Network error' });
     } finally {
-      setAdjustBusy(false);
+      setQBusy(false);
     }
   }
 
@@ -156,14 +170,70 @@ export default function AdminPanel() {
 
   return (
     <main className="container" id="container">
+      <div className="card card-pad" ref={qBoxRef} style={{ marginBottom: 12, scrollMarginTop: 80 }}>
+        <h2 className="h2" style={{ marginBottom: 4 }}>
+          Quick Credit Adjust
+        </h2>
+        <p className="muted" style={{ marginBottom: 10 }}>
+          Kisi bhi user ko credits do ya kaato — email ya User ID se. Positive = grant, negative = deduct.
+        </p>
+        <form onSubmit={applyCredits} style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+          <input
+            className="input"
+            placeholder="Email or User ID (e.g. user@example.com)"
+            value={qId}
+            onChange={(e) => setQId(e.target.value)}
+            autoComplete="off"
+            maxLength={120}
+          />
+          <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+            <input
+              className="input"
+              type="number"
+              step="1"
+              inputMode="numeric"
+              placeholder="Amount — 5000 ya -100"
+              value={qAmount}
+              onChange={(e) => setQAmount(e.target.value)}
+              style={{ flex: '1 1 160px' }}
+            />
+            <input
+              className="input"
+              placeholder="Reason (optional) — Owner testing"
+              value={qReason}
+              onChange={(e) => setQReason(e.target.value)}
+              maxLength={200}
+              style={{ flex: '2 1 220px' }}
+            />
+          </div>
+          <button className="btn btn-primary" type="submit" disabled={qBusy}>
+            <span className="material-symbols-rounded">add_card</span>
+            {qBusy ? 'Applying…' : 'Apply Credits'}
+          </button>
+        </form>
+        {qNotice && (
+          <p
+            style={{
+              margin: '8px 0 0',
+              fontSize: '.8rem',
+              fontWeight: 600,
+              color: qNotice.ok ? 'var(--ok)' : 'var(--err)',
+            }}
+            role="status"
+          >
+            {qNotice.text}
+          </p>
+        )}
+      </div>
+
       <div className="zik-grid3">
         {[
-          ['Users', stats?.totals.users ?? 0],
-          ['UPI collected', inr(stats?.totals.revenueInr ?? 0)],
-          ['Awaiting', stats?.totals.submittedOrders ?? 0],
-          ['Chats 7d', stats?.totals.chatsLast7Days ?? 0],
-          ['Credits sold', (stats?.totals.creditsSold ?? 0).toLocaleString('en-IN')],
-          ['Credits spent', (stats?.totals.creditsSpent ?? 0).toLocaleString('en-IN')],
+          ['Users', stats?.totals?.users ?? 0],
+          ['UPI collected', inr(stats?.totals?.revenueInr ?? 0)],
+          ['Awaiting', stats?.totals?.submittedOrders ?? 0],
+          ['Chats 7d', stats?.totals?.chatsLast7Days ?? 0],
+          ['Credits sold', (stats?.totals?.creditsSold ?? 0).toLocaleString('en-IN')],
+          ['Credits spent', (stats?.totals?.creditsSpent ?? 0).toLocaleString('en-IN')],
         ].map(([k, v]) => (
           <div className="zik-stat" key={String(k)}>
             <small>{k}</small>
@@ -207,7 +277,7 @@ export default function AdminPanel() {
                       {o.orderId} · {inr(o.amountInr)}
                     </b>
                     <small>
-                      {o.buyer} · {o.name} · ₹{o.amountInr} · {o.credits.toLocaleString('en-IN')} credits · {o.status}
+                      {o.buyer} · {o.name} · ₹{o.amountInr} · {(o.credits ?? 0).toLocaleString('en-IN')} credits · {o.status}
                     </small>
                     <small style={{ marginTop: 3 }}>
                       {o.utr ? (
@@ -284,15 +354,17 @@ export default function AdminPanel() {
                   {u.email} · {u.role} · {u.conversations} chats · {u.orders} orders · {u.keys} keys
                 </small>
               </div>
-              <span className="amt">{u.credits.toLocaleString('en-IN')}</span>
+              <span className="amt">{(u.credits ?? 0).toLocaleString('en-IN')}</span>
               <button
                 className="btn btn-ghost btn-sm"
                 style={{ marginLeft: 8 }}
                 title="Manually grant or deduct credits"
                 onClick={() => {
-                  setAdjustUser(u);
-                  setAdjustAmount('');
-                  setAdjustReason('');
+                  setQId(u.email);
+                  setQAmount('');
+                  setQReason('');
+                  setQNotice(null);
+                  qBoxRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
                 }}
               >
                 <span className="material-symbols-rounded" style={{ fontSize: 16 }}>
@@ -305,65 +377,15 @@ export default function AdminPanel() {
         </div>
       )}
 
-      {adjustUser && (
-        <div className="modal active" role="dialog" aria-label="Adjust credits">
-          <div className="modal-card" style={{ maxWidth: 420 }}>
-            <div className="modal-head">
-              <h2>Adjust credits</h2>
-              <button className="modal-close" onClick={() => setAdjustUser(null)} aria-label="Close">
-                <span className="material-symbols-rounded">close</span>
-              </button>
-            </div>
-            <div className="modal-body">
-              <p style={{ margin: 0 }}>
-                <b>{adjustUser.name || adjustUser.email}</b>
-                <br />
-                <span className="tiny">
-                  {adjustUser.email} · abhi {adjustUser.credits.toLocaleString('en-IN')} credits
-                </span>
-              </p>
-              <form onSubmit={submitAdjust} style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
-                <input
-                  className="input"
-                  type="number"
-                  step="1"
-                  inputMode="numeric"
-                  placeholder="Amount — 5000 (grant) ya -100 (deduct)"
-                  value={adjustAmount}
-                  onChange={(e) => setAdjustAmount(e.target.value)}
-                  autoFocus
-                  required
-                />
-                <input
-                  className="input"
-                  placeholder="Reason (optional) — e.g. Owner testing, Friend bonus"
-                  value={adjustReason}
-                  onChange={(e) => setAdjustReason(e.target.value)}
-                  maxLength={200}
-                />
-                <div style={{ display: 'flex', gap: 8 }}>
-                  <button className="btn btn-primary" type="submit" disabled={adjustBusy} style={{ flex: 1 }}>
-                    {adjustBusy ? 'Applying…' : Number(adjustAmount) < 0 ? 'Deduct' : 'Grant'}
-                  </button>
-                  <button className="btn btn-ghost" type="button" onClick={() => setAdjustUser(null)} disabled={adjustBusy}>
-                    Cancel
-                  </button>
-                </div>
-              </form>
-            </div>
-          </div>
-        </div>
-      )}
-
       <div className="zik-h">Recent chat usage</div>
       <div className="zik-list">
-        {!stats?.recentUsage.length ? (
+        {!(stats?.recentUsage?.length) ? (
           <div className="zik-empty">
             <span className="material-symbols-rounded">history</span>
             <p>No chats logged yet.</p>
           </div>
         ) : (
-          stats.recentUsage.map((u) => (
+          (stats?.recentUsage ?? []).map((u) => (
             <div className="zik-item" key={u.id}>
               <div className="ic">
                 <span className="material-symbols-rounded">{u.status === 'ok' ? 'bolt' : 'error'}</span>

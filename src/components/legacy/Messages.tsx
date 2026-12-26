@@ -125,7 +125,7 @@ export default function Messages({ messages, onRegenerate, onEdit }: Props) {
             </div>
             <div className="msg-time">{m.time}</div>
             <div className="message-actions">
-              <CopyChip text={plainText(m.content)} label="Copy" copiedLabel="Copied" compact />
+              <CopyChip text={plainText(m.content ?? '')} label="Copy" copiedLabel="Copied" compact />
               <button className="msg-action-btn act-edit" title="Edit" onClick={() => onEdit?.(i)}>
                 <span className="material-symbols-rounded">edit</span>
               </button>
@@ -172,7 +172,7 @@ export default function Messages({ messages, onRegenerate, onEdit }: Props) {
                 {m.credits !== undefined && m.credits > 0 ? ` · ${m.credits} credits` : ''}
               </div>
               <div className="message-actions">
-                <CopyChip text={plainText(m.content)} label="Copy" copiedLabel="Copied" compact />
+                <CopyChip text={plainText(m.content ?? '')} label="Copy" copiedLabel="Copied" compact />
                 <button
                   className="msg-action-btn act-regen"
                   title="Regenerate"
@@ -202,7 +202,7 @@ export default function Messages({ messages, onRegenerate, onEdit }: Props) {
                   className={`msg-action-btn act-speak ${speakingId === m.id ? 'active' : ''}`}
                   title={speakingId === m.id ? 'Stop reading' : 'Read aloud'}
                   aria-pressed={speakingId === m.id}
-                  onClick={() => speak(m.id, m.content)}
+                  onClick={() => speak(m.id, m.content ?? '')}
                 >
                   <span className="material-symbols-rounded">{speakingId === m.id ? 'stop_circle' : 'volume_up'}</span>
                 </button>

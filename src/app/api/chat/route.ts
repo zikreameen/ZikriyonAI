@@ -135,12 +135,14 @@ export async function POST(req: Request) {
         credits: 0,
         latencyMs: Date.now() - startedAt,
         status: 'upstream_error',
-        error: `${upstream.status} ${message}`,
+        error: `${upstream.status} ${message.slice(0, 120)}`,
       });
       console.error('[chat] gateway replied', upstream.status, message);
       // User ko sirf saaf line — status/host details server log me rehti hain.
-      const friendly =
-        upstream.status >= 500
+      const loadingModel = upstream.status === 503 && /loading\s+model/i.test(message);
+      const friendly = loadingModel
+        ? 'AI model is starting up — please try again in 30 seconds.'
+        : upstream.status >= 500
           ? 'Server down — thodi der me dobara try karein.'
           : upstream.status === 429
             ? 'Abhi bahut load hai — thodi der baad try karein.'
