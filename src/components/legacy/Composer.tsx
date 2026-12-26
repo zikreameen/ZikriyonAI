@@ -13,6 +13,8 @@ type Props = {
   onOpenModel: () => void;
   imageMode?: boolean;
   onToggleImage?: () => void;
+  incognito?: boolean;
+  onToggleIncognito?: () => void;
 };
 
 export default function Composer({
@@ -25,6 +27,8 @@ export default function Composer({
   onOpenModel,
   imageMode = false,
   onToggleImage,
+  incognito = false,
+  onToggleIncognito,
 }: Props) {
   const ta = useRef<HTMLTextAreaElement | null>(null);
 
@@ -129,6 +133,19 @@ export default function Composer({
             >
               <span className="material-symbols-rounded">image</span>
               <span>Image</span>
+            </button>
+          )}
+          {onToggleIncognito && (
+            <button
+              type="button"
+              className={`model-pill incognito-toggle ${incognito ? 'is-on' : ''}`}
+              id="incognito-mode-btn"
+              title={incognito ? 'Incognito ON — ye chat save nahi hogi. Band karne ke liye click karo' : 'Incognito chat — kuch save nahi hoga'}
+              aria-pressed={incognito}
+              onClick={onToggleIncognito}
+            >
+              <span className="material-symbols-rounded">visibility_off</span>
+              <span>Incognito</span>
             </button>
           )}
           <button type="button" className="model-pill" id="mode-select" onClick={onOpenModel}>

@@ -436,3 +436,38 @@
 
 .continue-btn { border: 1px dashed var(--border-strong); }
 .continue-btn:hover { border-style: solid; }
+
+/* chat ⋮ menu ka invisible backdrop (bahar click se band) */
+.hist-menu-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 1190;
+  background: transparent;
+}
+.hist-menu { z-index: 1200; }
+
+/* ==========================================================================
+   Incognito mode — composer toggle + banner
+   ========================================================================== */
+.model-pill.incognito-toggle.is-on {
+  background: linear-gradient(135deg, #4b5563, #111827);
+  color: #fff;
+  border-color: transparent;
+}
+.model-pill.incognito-toggle.is-on .material-symbols-rounded { color: #fff; }
+
+.incognito-banner {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 10px;
+  padding: 8px 12px;
+  border-radius: 12px;
+  font-size: 0.76rem;
+  font-weight: 600;
+  line-height: 1.4;
+  color: var(--text);
+  background: var(--surface-2);
+  border: 1px dashed var(--border-strong);
+}
+.incognito-banner .material-symbols-rounded { font-size: 17px; color: var(--text-2); flex: 0 0 auto; }

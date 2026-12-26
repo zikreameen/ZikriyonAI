@@ -20,6 +20,17 @@ export const chatSchema = z.object({
   model: z.string().trim().max(80).optional(),
   system: z.string().trim().max(2000).optional(),
   projectId: z.string().cuid().optional().nullable(),
+  /** Incognito chat: kuch DB/Firebase me save nahi hota; context client se aata hai. */
+  incognito: z.boolean().optional(),
+  history: z
+    .array(
+      z.object({
+        role: z.enum(['user', 'assistant']),
+        content: z.string().max(30000),
+      }),
+    )
+    .max(40)
+    .optional(),
 });
 
 export const renameSchema = z.object({

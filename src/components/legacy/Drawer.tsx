@@ -1,7 +1,8 @@
 'use client';
 
 import Link from 'next/link';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { formatRelative } from '@/lib/ui';
 
 export type Conversation = { id: string; title: string; updatedAt: string; messages: number; pinned?: boolean; shareToken?: string | null };
@@ -61,7 +62,26 @@ export default function Drawer({
   onNavigate,
 }: Props) {
   const filtered = conversations.filter((c) => c.title.toLowerCase().includes(search.toLowerCase()));
-  const [menuId, setMenuId] = useState<string | null>(null);
+  // Menu portal se document.body me khulta hai — history-item ka overflow:hidden use clip nahi kar sakta
+  const [menu, setMenu] = useState<{ id: string; top: number; left: number } | null>(null);
+
+  useEffect(() => {
+    if (!menu) return;
+    const close = () => setMenu(null);
+    window.addEventListener('resize', close);
+    window.addEventListener('scroll', close, true);
+    return () => {
+      window.removeEventListener('resize', close);
+      window.removeEventListener('scroll', close, true);
+    };
+  }, [menu]);
+
+  function openMenu(id: string, btn: HTMLElement) {
+    const r = btn.getBoundingClientRect();
+    const width = 210;
+    const left = Math.max(8, Math.min(r.right - width, window.innerWidth - width - 8));
+    setMenu({ id, top: Math.min(r.bottom + 6, window.innerHeight - 320), left });
+  }
 
   return (
     <>
@@ -159,75 +179,21 @@ export default function Drawer({
                         </span>
                       </span>
                     )}
-                    <div className="hist-menu-wrap" style={{ marginLeft: 'auto' }}>
-                      <button
-                        className="msg-action-btn act-menu"
-                        title="Options"
-                        aria-label="Chat options"
-                        style={{ width: 26, height: 26 }}
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          setMenuId((cur) => (cur === c.id ? null : c.id));
-                        }}
-                      >
-                        <span className="material-symbols-rounded" style={{ fontSize: 16 }}>
-                          more_vert
-                        </span>
-                      </button>
-                      {menuId === c.id && (
-                        <div className="hist-menu" onClick={(e) => e.stopPropagation()}>
-                          {onShare && (
-                            <button type="button" className="hist-menu-item" onClick={() => { setMenuId(null); onShare(c.id); }}>
-                              <span className="material-symbols-rounded">link</span> Share chat
-                            </button>
-                          )}
-                          {onRevoke && c.shareToken && (
-                            <button type="button" className="hist-menu-item" onClick={() => { setMenuId(null); onRevoke(c.id); }}>
-                              <span className="material-symbols-rounded">link_off</span> Revoke link
-                            </button>
-                          )}
-                          {onPin && (
-                            <button type="button" className="hist-menu-item" onClick={() => { setMenuId(null); onPin(c.id, !c.pinned); }}>
-                              <span className="material-symbols-rounded">{c.pinned ? 'push_pin' : 'keep'}</span>{' '}
-                              {c.pinned ? 'Unpin' : 'Pin chat'}
-                            </button>
-                          )}
-                          {onExport && (
-                            <>
-                              <div className="hist-menu-label">Export</div>
-                              <button type="button" className="hist-menu-item" onClick={() => { setMenuId(null); onExport(c.id, 'md'); }}>
-                                <span className="material-symbols-rounded">description</span> Markdown (.md)
-                              </button>
-                              <button type="button" className="hist-menu-item" onClick={() => { setMenuId(null); onExport(c.id, 'json'); }}>
-                                <span className="material-symbols-rounded">data_object</span> JSON (.json)
-                              </button>
-                              <button type="button" className="hist-menu-item" onClick={() => { setMenuId(null); onExport(c.id, 'txt'); }}>
-                                <span className="material-symbols-rounded">article</span> Plain text (.txt)
-                              </button>
-                              <button type="button" className="hist-menu-item" onClick={() => { setMenuId(null); onExport(c.id, 'print'); }}>
-                                <span className="material-symbols-rounded">print</span> Print / Save PDF
-                              </button>
-                            </>
-                          )}
-                          {onRename && (
-                            <button
-                              type="button"
-                              className="hist-menu-item"
-                              onClick={() => {
-                                setMenuId(null);
-                                const next = window.prompt('Chat ka naya naam:', c.title);
-                                if (next && next.trim()) onRename(c.id, next.trim().slice(0, 120));
-                              }}
-                            >
-                              <span className="material-symbols-rounded">edit</span> Rename
-                            </button>
-                          )}
-                          <button type="button" className="hist-menu-item is-danger" onClick={() => { setMenuId(null); onDelete(c.id); }}>
-                            <span className="material-symbols-rounded">delete</span> Delete
-                          </button>
-                        </div>
-                      )}
-                    </div>
+                    <button
+                      className="msg-action-btn act-menu"
+                      title="Options"
+                      aria-label="Chat options"
+                      style={{ marginLeft: 'auto', width: 26, height: 26 }}
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        if (menu?.id === c.id) setMenu(null);
+                        else openMenu(c.id, e.currentTarget);
+                      }}
+                    >
+                      <span className="material-symbols-rounded" style={{ fontSize: 16 }}>
+                        more_vert
+                      </span>
+                    </button>
                   </div>
                 </div>
               ))
@@ -253,6 +219,69 @@ export default function Drawer({
           </button>
         </div>
       </aside>
+
+      {menu &&
+        (() => {
+          const c = conversations.find((x) => x.id === menu.id);
+          if (!c) return null;
+          return createPortal(
+            <>
+              <div className="hist-menu-backdrop" onClick={() => setMenu(null)} />
+              <div className="hist-menu" style={{ position: 'fixed', top: menu.top, left: menu.left, right: 'auto' }}>
+                {onShare && (
+                  <button type="button" className="hist-menu-item" onClick={() => { setMenu(null); onShare(c.id); }}>
+                    <span className="material-symbols-rounded">link</span> Share chat
+                  </button>
+                )}
+                {onRevoke && c.shareToken && (
+                  <button type="button" className="hist-menu-item" onClick={() => { setMenu(null); onRevoke(c.id); }}>
+                    <span className="material-symbols-rounded">link_off</span> Revoke link
+                  </button>
+                )}
+                {onPin && (
+                  <button type="button" className="hist-menu-item" onClick={() => { setMenu(null); onPin(c.id, !c.pinned); }}>
+                    <span className="material-symbols-rounded">{c.pinned ? 'push_pin' : 'keep'}</span>{' '}
+                    {c.pinned ? 'Unpin' : 'Pin chat'}
+                  </button>
+                )}
+                {onExport && (
+                  <>
+                    <div className="hist-menu-label">Export</div>
+                    <button type="button" className="hist-menu-item" onClick={() => { setMenu(null); onExport(c.id, 'md'); }}>
+                      <span className="material-symbols-rounded">description</span> Markdown (.md)
+                    </button>
+                    <button type="button" className="hist-menu-item" onClick={() => { setMenu(null); onExport(c.id, 'json'); }}>
+                      <span className="material-symbols-rounded">data_object</span> JSON (.json)
+                    </button>
+                    <button type="button" className="hist-menu-item" onClick={() => { setMenu(null); onExport(c.id, 'txt'); }}>
+                      <span className="material-symbols-rounded">article</span> Plain text (.txt)
+                    </button>
+                    <button type="button" className="hist-menu-item" onClick={() => { setMenu(null); onExport(c.id, 'print'); }}>
+                      <span className="material-symbols-rounded">print</span> Print / Save PDF
+                    </button>
+                  </>
+                )}
+                {onRename && (
+                  <button
+                    type="button"
+                    className="hist-menu-item"
+                    onClick={() => {
+                      setMenu(null);
+                      const next = window.prompt('Chat ka naya naam:', c.title);
+                      if (next && next.trim()) onRename(c.id, next.trim().slice(0, 120));
+                    }}
+                  >
+                    <span className="material-symbols-rounded">edit</span> Rename
+                  </button>
+                )}
+                <button type="button" className="hist-menu-item is-danger" onClick={() => { setMenu(null); onDelete(c.id); }}>
+                  <span className="material-symbols-rounded">delete</span> Delete
+                </button>
+              </div>
+            </>,
+            document.body,
+          );
+        })()}
     </>
   );
 }

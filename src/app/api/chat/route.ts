@@ -100,9 +100,12 @@ export async function POST(req: Request) {
       }
     }
 
+    /* ---------- incognito: kuch bhi save nahi hota (na Postgres, na Firebase) ---------- */
+    const incognito = body.incognito === true;
+
     /* ---------- conversation + history ---------- */
-    let conversationId = body.conversationId ?? null;
-    if (user) {
+    let conversationId = incognito ? null : (body.conversationId ?? null);
+    if (user && !incognito) {
       if (conversationId) {
         const existing = await prisma.conversation.findFirst({ where: { id: conversationId, userId: user.id } });
         if (!existing) throw new ApiError(404, 'Conversation not found.');
@@ -123,7 +126,11 @@ export async function POST(req: Request) {
 
     /* ---------- context packing: token budget ke andar jitni chat fit ho ---------- */
     let priorMessages: ChatMessage[] = [{ role: 'user' as const, content: body.message }];
-    if (conversationId && user) {
+    if (incognito) {
+      // Incognito me DB history nahi hai — client apne messages bhejta hai
+      const hist = (body.history ?? []).map((m) => ({ role: m.role as ChatMessage['role'], content: m.content }));
+      priorMessages = packContext([...hist, { role: 'user', content: body.message }], serverEnv.contextTokenBudget);
+    } else if (conversationId && user) {
       const all = await prisma.message.findMany({
         where: { conversationId },
         orderBy: { createdAt: 'asc' },

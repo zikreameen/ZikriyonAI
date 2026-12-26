@@ -31,6 +31,7 @@ export default function ChatScreen() {
   const chatParam = params.get('c');
   const [projectId, setProjectId] = useState<string | null>(projectParam);
   const [imageMode, setImageMode] = useState(false);
+  const [incognito, setIncognito] = useState(false);
 
   const abortRef = useRef<AbortController | null>(null);
   const containerRef = useRef<HTMLElement | null>(null);
@@ -138,8 +139,24 @@ export default function ChatScreen() {
     setMessages([]);
   }
 
+  function toggleIncognito() {
+    if (busy) return;
+    setIncognito((v) => {
+      const next = !v;
+      // incognito on -> naya khaali chat (purani history me kuch nahi jayega)
+      if (next) {
+        abortRef.current?.abort();
+        setActiveId(null);
+        setMessages([]);
+        toast('Incognito ON — ye chat save nahi hogi', 'info');
+      }
+      return next;
+    });
+  }
+
   async function openConversation(id: string) {
     if (busy) return;
+    setIncognito(false);
     setActiveId(id);
     setMessages([]);
     const r = await fetch(`/api/conversations/${id}`, { cache: 'no-store' });
@@ -225,12 +242,23 @@ export default function ChatScreen() {
       const res = await fetch('/api/chat', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          conversationId: activeId,
-          message: content,
-          model: model || undefined,
-          projectId: activeId ? undefined : projectId ?? undefined,
-        }),
+        body: JSON.stringify(
+          incognito
+            ? {
+                incognito: true,
+                message: content,
+                model: model || undefined,
+                history: messages
+                  .filter((m) => !m.error && (m.role === 'user' || m.role === 'assistant') && m.content)
+                  .map((m) => ({ role: m.role, content: m.content })),
+              }
+            : {
+                conversationId: activeId,
+                message: content,
+                model: model || undefined,
+                projectId: activeId ? undefined : projectId ?? undefined,
+              },
+        ),
         signal: ctrl.signal,
       });
 
@@ -289,7 +317,7 @@ export default function ChatScreen() {
           }
 
           if (evt.type === 'meta' && evt.conversationId) {
-            setActiveId(evt.conversationId);
+            if (!incognito) setActiveId(evt.conversationId);
           } else if (evt.type === 'delta' && evt.text) {
             acc += evt.text;
             setMessages((prev) => prev.map((m) => (m.id === botId ? { ...m, content: acc } : m)));
@@ -307,7 +335,7 @@ export default function ChatScreen() {
             if (typeof evt.guestRemaining === 'number') {
               toast(`Guest messages left today: ${evt.guestRemaining}`, 'info');
             }
-            void loadConversations();
+            if (!incognito) void loadConversations();
           } else if (evt.type === 'error') {
             setMessages((prev) =>
               prev.map((m) =>
@@ -416,6 +444,12 @@ export default function ChatScreen() {
   return (
     <>
       <main className="container" id="container" ref={containerRef}>
+        {incognito && (
+          <div className="incognito-banner" role="status">
+            <span className="material-symbols-rounded">visibility_off</span>
+            Incognito chat — ye messages save nahi honge (na history, na Firebase). Tab band karte hi gayab.
+          </div>
+        )}
         {messages.length === 0 && (
           <Welcome
             onPick={(p) => {
@@ -454,6 +488,8 @@ export default function ChatScreen() {
         onOpenModel={() => openPanel('model')}
         imageMode={imageMode}
         onToggleImage={() => setImageMode((v) => !v)}
+        incognito={incognito}
+        onToggleIncognito={toggleIncognito}
       />
 
       
