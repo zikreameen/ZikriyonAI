@@ -22,7 +22,7 @@ async function dbPush() {
   for (let i = 1; i <= attempts; i++) {
     try {
       console.log(`[vercel-build] prisma db push (attempt ${i}/${attempts})`);
-      execSync('npx prisma db push --skip-generate', { stdio: 'inherit' });
+      execSync('npx prisma db push --skip-generate --accept-data-loss', { stdio: 'inherit' });
       console.log('[vercel-build] schema synced ✔');
       return true;
     } catch (e) {
