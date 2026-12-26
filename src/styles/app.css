@@ -471,3 +471,53 @@
   border: 1px dashed var(--border-strong);
 }
 .incognito-banner .material-symbols-rounded { font-size: 17px; color: var(--text-2); flex: 0 0 auto; }
+
+/* ==========================================================================
+   Composer tools menu (image/attach hidden behind "+", Claude/ChatGPT style)
+   ========================================================================== */
+.composer-tools { position: relative; }
+.composer-tools .tool-btn.is-open { background: var(--primary-soft); color: var(--primary); }
+.composer-tools-backdrop { position: fixed; inset: 0; z-index: 1180; background: transparent; }
+.composer-tools-menu {
+  position: absolute;
+  bottom: calc(100% + 8px);
+  left: 0;
+  z-index: 1190;
+  min-width: 220px;
+  padding: 6px;
+  border-radius: 14px;
+  background: var(--surface-solid);
+  border: 1px solid var(--border);
+  box-shadow: var(--shadow);
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.composer-tool-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 8px 10px;
+  border: none;
+  border-radius: 10px;
+  background: transparent;
+  color: var(--text);
+  font-family: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.composer-tool-item:hover { background: var(--primary-soft); }
+.composer-tool-item .material-symbols-rounded { font-size: 20px; color: var(--text-2); flex: 0 0 auto; }
+.composer-tool-item b { display: block; font-size: 0.8rem; font-weight: 700; }
+.composer-tool-item small { display: block; font-size: 0.68rem; color: var(--text-3); }
+
+.model-pill.compact { padding: 0 10px; font-size: 0.72rem; max-width: 96px; }
+.model-pill.compact #model-label { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+@media (max-width: 480px) {
+  .composer-bar { gap: 4px; }
+  .composer-bar .tool-btn { width: 34px; height: 34px; flex: 0 0 34px; }
+  .model-pill.compact { padding: 0 8px; max-width: 72px; }
+  .composer-bar .char-count { display: none; }
+}

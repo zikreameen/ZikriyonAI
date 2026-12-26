@@ -1,7 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import { useEffect, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { formatRelative } from '@/lib/ui';
 
@@ -66,6 +66,15 @@ export default function Drawer({
   const filtered = conversations.filter((c) => c.title.toLowerCase().includes(search.toLowerCase()));
   // Menu portal se document.body me khulta hai — history-item ka overflow:hidden use clip nahi kar sakta
   const [menu, setMenu] = useState<{ id: string; top: number; left: number } | null>(null);
+  const menuRef = useRef<HTMLDivElement | null>(null);
+
+  // Menu khulne ke baad asli height measure karke upar flip karo (sabse neeche wala chat bhi delete ho sake)
+  useLayoutEffect(() => {
+    if (!menu || !menuRef.current) return;
+    const h = menuRef.current.offsetHeight;
+    const maxTop = window.innerHeight - h - 8;
+    if (menu.top > maxTop) setMenu((m) => (m ? { ...m, top: Math.max(8, maxTop) } : m));
+  }, [menu]);
 
   useEffect(() => {
     if (!menu) return;
@@ -82,7 +91,7 @@ export default function Drawer({
     const r = btn.getBoundingClientRect();
     const width = 210;
     const left = Math.max(8, Math.min(r.right - width, window.innerWidth - width - 8));
-    setMenu({ id, top: Math.min(r.bottom + 6, window.innerHeight - 320), left });
+    setMenu({ id, top: r.bottom + 6, left });
   }
 
   return (
@@ -229,7 +238,18 @@ export default function Drawer({
           return createPortal(
             <>
               <div className="hist-menu-backdrop" onClick={() => setMenu(null)} />
-              <div className="hist-menu" style={{ position: 'fixed', top: menu.top, left: menu.left, right: 'auto' }}>
+              <div
+                ref={menuRef}
+                className="hist-menu"
+                style={{
+                  position: 'fixed',
+                  top: menu.top,
+                  left: menu.left,
+                  right: 'auto',
+                  maxHeight: 'calc(100dvh - 16px)',
+                  overflowY: 'auto',
+                }}
+              >
                 {onShare && (
                   <button type="button" className="hist-menu-item" onClick={() => { setMenu(null); onShare(c.id); }}>
                     <span className="material-symbols-rounded">link</span> Share chat

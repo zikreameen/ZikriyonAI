@@ -457,7 +457,12 @@ export default function ChatScreen() {
         {incognito && (
           <div className="incognito-banner" role="status">
             <span className="material-symbols-rounded">visibility_off</span>
-            Incognito chat — ye messages save nahi honge (na history, na Firebase). Tab band karte hi gayab.
+            <span style={{ flex: 1 }}>
+              Incognito chat — ye messages save nahi honge (na history, na Firebase). Tab band karte hi gayab.
+            </span>
+            <button type="button" className="btn btn-ghost btn-sm" onClick={() => setIncognito(false)} title="Incognito band karo">
+              Exit
+            </button>
           </div>
         )}
         {messages.length === 0 && (

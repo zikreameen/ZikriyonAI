@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { toast } from '@/lib/ui';
 
 type Props = {
@@ -31,6 +31,7 @@ export default function Composer({
   onToggleIncognito,
 }: Props) {
   const ta = useRef<HTMLTextAreaElement | null>(null);
+  const [toolsOpen, setToolsOpen] = useState(false);
 
   useEffect(() => {
     const el = ta.current;
@@ -65,6 +66,9 @@ export default function Composer({
     rec.onerror = () => toast('Could not capture voice', 'error');
     rec.start();
   }
+
+  // "zikriyonai-7b" jaise lambe naam ko chhota karo taaki send/stop arrow ki jagah bache
+  const shortModel = model.replace(/^zikriyonai[-_ ]?/i, '') || model;
 
   return (
     <div className="composer-wrap">
@@ -110,47 +114,76 @@ export default function Composer({
         />
         <div className="composer-bar">
           <input id="file-input" type="file" accept="image/*,.pdf,.txt,.csv,.json,.md" multiple hidden />
-          <button
-            type="button"
-            className="tool-btn"
-            id="add-file-btn"
-            title="Attach file"
-            onClick={() => toast('File attachments are not enabled on this deployment yet', 'info')}
-          >
-            <span className="material-symbols-rounded">attach_file</span>
-          </button>
+          <div className="composer-tools">
+            <button
+              type="button"
+              className={`tool-btn ${toolsOpen ? 'is-open' : ''}`}
+              id="composer-tools-btn"
+              title="Tools"
+              aria-label="Tools"
+              aria-expanded={toolsOpen}
+              onClick={() => setToolsOpen((v) => !v)}
+            >
+              <span className="material-symbols-rounded">add</span>
+            </button>
+            {toolsOpen && (
+              <>
+                <div className="composer-tools-backdrop" onClick={() => setToolsOpen(false)} />
+                <div className="composer-tools-menu" role="menu">
+                  {onToggleImage && (
+                    <button
+                      type="button"
+                      className="composer-tool-item"
+                      role="menuitem"
+                      onClick={() => {
+                        setToolsOpen(false);
+                        onToggleImage();
+                      }}
+                    >
+                      <span className="material-symbols-rounded">image</span>
+                      <span>
+                        <b>Generate image</b>
+                        <small>{imageMode ? 'On — click to turn off' : 'Prompt se image banao'}</small>
+                      </span>
+                    </button>
+                  )}
+                  <button
+                    type="button"
+                    className="composer-tool-item"
+                    role="menuitem"
+                    onClick={() => {
+                      setToolsOpen(false);
+                      toast('File attachments are not enabled on this deployment yet', 'info');
+                    }}
+                  >
+                    <span className="material-symbols-rounded">attach_file</span>
+                    <span>
+                      <b>Attach file</b>
+                      <small>Coming soon</small>
+                    </span>
+                  </button>
+                </div>
+              </>
+            )}
+          </div>
           <button type="button" className="tool-btn" id="voice-btn" title="Voice input" onClick={voice}>
             <span className="material-symbols-rounded">mic</span>
           </button>
-          {onToggleImage && (
+          {imageMode && onToggleImage && (
             <button
               type="button"
-              className={`model-pill image-toggle ${imageMode ? 'is-on' : ''}`}
+              className="model-pill image-toggle is-on"
               id="image-mode-btn"
-              title={imageMode ? 'Image mode on — click to go back to chat' : 'Generate an image'}
-              aria-pressed={imageMode}
+              title="Image mode ON — click to go back to chat"
+              aria-pressed
               onClick={onToggleImage}
             >
               <span className="material-symbols-rounded">image</span>
-              <span>Image</span>
             </button>
           )}
-          {onToggleIncognito && (
-            <button
-              type="button"
-              className={`model-pill incognito-toggle ${incognito ? 'is-on' : ''}`}
-              id="incognito-mode-btn"
-              title={incognito ? 'Incognito ON — ye chat save nahi hogi. Band karne ke liye click karo' : 'Incognito chat — kuch save nahi hoga'}
-              aria-pressed={incognito}
-              onClick={onToggleIncognito}
-            >
-              <span className="material-symbols-rounded">visibility_off</span>
-              <span>Incognito</span>
-            </button>
-          )}
-          <button type="button" className="model-pill" id="mode-select" onClick={onOpenModel}>
+          <button type="button" className="model-pill compact" id="mode-select" onClick={onOpenModel} title={model}>
             <span className="material-symbols-rounded">bolt</span>
-            <span id="model-label">{model}</span>
+            <span id="model-label">{shortModel}</span>
           </button>
           <span className="spacer" />
           <span className="char-count" id="char-count">
