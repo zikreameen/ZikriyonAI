@@ -82,4 +82,15 @@ export const serverEnv = {
   get togetherKey(): string {
     return (process.env.TOGETHER_API_KEY || '').trim();
   },
+
+  /* ---------- chat context / output ---------- */
+  get maxOutputTokens(): number {
+    const n = Number(process.env.MAX_OUTPUT_TOKENS || 2048);
+    return Number.isFinite(n) && n >= 256 ? Math.round(n) : 2048;
+  },
+  /** Kitne input tokens tak purani chat bhejni hai (EC2 CTX_SIZE=4096 me output ke liye jagah chhod ke). */
+  get contextTokenBudget(): number {
+    const n = Number(process.env.CONTEXT_TOKEN_BUDGET || 2600);
+    return Number.isFinite(n) && n >= 400 ? Math.round(n) : 2600;
+  },
 };

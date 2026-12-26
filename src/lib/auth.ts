@@ -19,6 +19,7 @@ export type SessionUser = {
   credits: number;
   referralCode: string;
   createdAt: string;
+  customInstructions?: string | null;
 };
 
 function secretKey() {
@@ -115,6 +116,7 @@ export async function getCurrentUser(): Promise<SessionUser | null> {
       credits: u.wallet?.balanceCredits ?? 0,
       referralCode: u.referralCode,
       createdAt: u.createdAt.toISOString(),
+      customInstructions: u.customInstructions ?? null,
     };
   } catch {
     return null;

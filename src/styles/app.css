@@ -384,3 +384,55 @@
 .card-pad { padding: 14px; }
 .h2 { margin: 0; font-size: 1rem; font-weight: 800; letter-spacing: -0.01em; color: var(--text); }
 .muted { color: var(--text-2); font-size: 0.82rem; line-height: 1.5; }
+
+/* ==========================================================================
+   Sidebar chat ⋮ options menu + Continue generating button
+   ========================================================================== */
+.hist-menu-wrap { position: relative; }
+.hist-menu {
+  position: absolute;
+  right: 0;
+  top: calc(100% + 4px);
+  z-index: 30;
+  min-width: 196px;
+  padding: 6px;
+  border-radius: 14px;
+  background: var(--surface-solid);
+  border: 1px solid var(--border);
+  box-shadow: var(--shadow);
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.hist-menu-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  padding: 8px 10px;
+  border: none;
+  border-radius: 9px;
+  background: transparent;
+  color: var(--text);
+  font-family: inherit;
+  font-size: 0.8rem;
+  font-weight: 600;
+  text-align: left;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.hist-menu-item:hover { background: var(--primary-soft); }
+.hist-menu-item .material-symbols-rounded { font-size: 17px; color: var(--text-2); }
+.hist-menu-item.is-danger { color: var(--err); }
+.hist-menu-item.is-danger .material-symbols-rounded { color: var(--err); }
+.hist-menu-label {
+  padding: 6px 10px 2px;
+  font-size: 0.6rem;
+  font-weight: 800;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+  color: var(--text-3);
+}
+
+.continue-btn { border: 1px dashed var(--border-strong); }
+.continue-btn:hover { border-style: solid; }

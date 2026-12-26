@@ -7,6 +7,7 @@ import { signInWithGoogle, startPresence } from '@/lib/firebase';
 
 type Me = {
   user: { id: string; email: string; name: string | null; role: string; credits: number; referralCode: string; createdAt: string } | null;
+  customInstructions?: string | null;
   model: string;
 };
 
@@ -27,6 +28,8 @@ export default function Modals({ model, onModel }: { model: string; onModel: (m:
   const [accent1, setAccent1] = useState('#080BFF');
   const [accent2, setAccent2] = useState('#026692');
   const [chatCount, setChatCount] = useState<number | null>(null);
+  const [instructions, setInstructions] = useState('');
+  const [instructionsBusy, setInstructionsBusy] = useState(false);
 
   const [authMode, setAuthMode] = useState<'login' | 'signup'>('login');
   const [authError, setAuthError] = useState('');
@@ -51,6 +54,9 @@ export default function Modals({ model, onModel }: { model: string; onModel: (m:
           .then((r) => (r.ok ? r.json() : { conversations: [] }))
           .then((d: { conversations: unknown[] }) => setChatCount(d.conversations.length))
           .catch(() => setChatCount(null));
+      }
+      if (name === 'settings') {
+        void loadMe().then((d) => setInstructions(d.customInstructions ?? ''));
       }
       if (name === 'model' && models.length === 0) {
         fetch('/api/models', { cache: 'no-store' })
@@ -90,6 +96,25 @@ export default function Modals({ model, onModel }: { model: string; onModel: (m:
     document.documentElement.style.setProperty('--primary-2', a2);
     localStorage.setItem('zik-accent1', a1);
     localStorage.setItem('zik-accent2', a2);
+  }
+
+  async function saveInstructions() {
+    setInstructionsBusy(true);
+    try {
+      const r = await fetch('/api/auth/me', {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ customInstructions: instructions.trim() || null }),
+      });
+      const d = (await r.json()) as { error?: string };
+      if (!r.ok) {
+        toast(d.error ?? 'Save nahi hua', 'error');
+        return;
+      }
+      toast('Custom instructions save ho gayi', 'success');
+    } finally {
+      setInstructionsBusy(false);
+    }
   }
 
   async function submitAuth(e: React.FormEvent) {
@@ -269,6 +294,23 @@ export default function Modals({ model, onModel }: { model: string; onModel: (m:
             <div className="sec">
               <div className="sec-title">
                 <span className="material-symbols-rounded">tune</span> Preferences
+              </div>
+              <div style={{ marginTop: 10 }}>
+                <div className="sec-title" style={{ marginBottom: 6 }}>
+                  <span className="material-symbols-rounded">edit_note</span> Custom instructions
+                </div>
+                <textarea
+                  className="input"
+                  rows={3}
+                  placeholder="e.g. Hamesha Hindi me jawab do, short aur point-wise."
+                  value={instructions}
+                  onChange={(e) => setInstructions(e.target.value)}
+                  maxLength={1500}
+                  style={{ width: '100%', resize: 'vertical', minHeight: 70 }}
+                />
+                <button className="btn btn-primary btn-sm" style={{ marginTop: 6 }} onClick={() => void saveInstructions()} disabled={instructionsBusy}>
+                  {instructionsBusy ? 'Saving…' : 'Save instructions'}
+                </button>
               </div>
               <div className="row">
                 <span className="k">Send with Enter</span>

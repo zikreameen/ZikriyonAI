@@ -16,13 +16,24 @@ export type Msg = {
   error?: boolean;
   image?: string;
   imageLoading?: boolean;
+  finishReason?: string;
 };
 
 type Props = {
   messages: Msg[];
   onRegenerate?: (index: number) => void;
   onEdit?: (index: number) => void;
+  onContinue?: (index: number) => void;
 };
+
+/** Reply cut ho gayi? (length limit, timeout/stop, ya khuli ``` fence) */
+function isCutOff(m: Msg): boolean {
+  if (m.streaming) return false;
+  if (m.finishReason === 'length' || m.finishReason === 'timeout') return true;
+  if (m.stopped) return true;
+  const fences = (m.content.match(/```/g) || []).length;
+  return fences % 2 === 1;
+}
 
 /** Markdown hata ke plain text — copy aur voice ke liye. */
 function plainText(md: string): string {
@@ -48,7 +59,7 @@ function detectLang(text: string): string {
   return 'en-IN';
 }
 
-export default function Messages({ messages, onRegenerate, onEdit }: Props) {
+export default function Messages({ messages, onRegenerate, onEdit, onContinue }: Props) {
   const [speakingId, setSpeakingId] = useState<string | null>(null);
   const [feedback, setFeedback] = useState<Record<string, 'up' | 'down'>>({});
   const anyStreaming = messages.some((m) => m.streaming);
@@ -207,6 +218,20 @@ export default function Messages({ messages, onRegenerate, onEdit }: Props) {
                   <span className="material-symbols-rounded">{speakingId === m.id ? 'stop_circle' : 'volume_up'}</span>
                 </button>
               </div>
+              {isCutOff(m) && onContinue && (
+                <button
+                  type="button"
+                  className="btn btn-ghost btn-sm continue-btn"
+                  style={{ marginTop: 8, alignSelf: 'flex-start' }}
+                  onClick={() => onContinue(i)}
+                  title="Reply adhoora lagta hai — yahin se aage likhwao"
+                >
+                  <span className="material-symbols-rounded" style={{ fontSize: 16 }}>
+                    play_arrow
+                  </span>{' '}
+                  Continue generating
+                </button>
+              )}
             </div>
           </div>
         ),

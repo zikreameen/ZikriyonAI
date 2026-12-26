@@ -57,10 +57,11 @@ export async function PATCH(req: Request, { params }: { params: { id: string } }
       data: {
         ...(body.title ? { title: body.title } : {}),
         ...(body.projectId !== undefined ? { projectId: body.projectId } : {}),
+        ...(body.pinned !== undefined ? { pinned: body.pinned } : {}),
       },
     });
     await mirrorChatToFirebase(user.id, { id: c.id, title: c.title, model: c.model, updatedAt: c.updatedAt }).catch(() => undefined);
-    return ok({ conversation: { id: c.id, title: c.title, projectId: c.projectId } });
+    return ok({ conversation: { id: c.id, title: c.title, projectId: c.projectId, pinned: c.pinned } });
   } catch (e) {
     return errorResponse(e);
   }

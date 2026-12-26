@@ -10,13 +10,15 @@ export async function GET() {
     const user = await requireUser();
     const items = await prisma.conversation.findMany({
       where: { userId: user.id, archived: false },
-      orderBy: { updatedAt: 'desc' },
+      orderBy: [{ pinned: 'desc' }, { updatedAt: 'desc' }],
       take: 100,
       select: {
         id: true,
         title: true,
         model: true,
         projectId: true,
+        pinned: true,
+        shareToken: true,
         updatedAt: true,
         createdAt: true,
         _count: { select: { messages: true } },
@@ -29,6 +31,8 @@ export async function GET() {
           title: c.title,
           model: c.model,
           projectId: c.projectId,
+          pinned: c.pinned,
+          shareToken: c.shareToken,
           updatedAt: c.updatedAt.toISOString(),
           createdAt: c.createdAt.toISOString(),
           messages: c._count.messages,

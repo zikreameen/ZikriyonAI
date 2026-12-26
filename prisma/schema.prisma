@@ -26,6 +26,8 @@ model User {
   createdAt    DateTime  @default(now())
   updatedAt    DateTime  @updatedAt
   lastLoginAt  DateTime?
+  // Personal preferences (Settings drawer me set hoti hain) — chat system prompt me jud jaati hain.
+  customInstructions String?
 
   wallet        Wallet?
   sessions      Session[]
@@ -88,6 +90,8 @@ model Conversation {
   createdAt DateTime  @default(now())
   updatedAt DateTime  @updatedAt
   archived  Boolean   @default(false)
+  pinned    Boolean   @default(false)
+  shareToken String?  @unique
 
   messages Message[]
   project  Project? @relation(fields: [projectId], references: [id], onDelete: SetNull)

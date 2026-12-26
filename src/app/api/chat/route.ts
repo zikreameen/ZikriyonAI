@@ -16,10 +16,38 @@ export const dynamic = 'force-dynamic';
 export const maxDuration = 60;
 
 const MIN_CREDITS_TO_START = 5;
-const HISTORY_LIMIT = 20;
 
 function sse(obj: unknown): Uint8Array {
   return new TextEncoder().encode(`data: ${JSON.stringify(obj)}\n\n`);
+}
+
+/** chars/4 ~ tokens. Naye messages pehle, phir agar jagah bachi to pehla user turn (goal) bhi. */
+function packContext(all: { role: string; content: string }[], budgetTokens: number): ChatMessage[] {
+  const est = (s: string) => Math.ceil(s.length / 4) + 4;
+  const out: ChatMessage[] = [];
+  let used = 0;
+  // sabse naya message zaroor
+  for (let i = all.length - 1; i >= 0; i--) {
+    const m = all[i];
+    const t = est(m.content);
+    if (out.length > 0 && used + t > budgetTokens) break;
+    out.unshift({ role: m.role as ChatMessage['role'], content: m.content });
+    used += t;
+  }
+  // pehla user turn (original goal) — agar pehle se included nahi aur jagah hai
+  const firstUserIdx = all.findIndex((m) => m.role === 'user');
+  if (firstUserIdx >= 0) {
+    const first = all[firstUserIdx];
+    const included = out.some((m) => m.role === 'user' && m.content === first.content);
+    if (!included) {
+      const t = est(first.content);
+      if (used + t <= budgetTokens) {
+        out.unshift({ role: 'user', content: first.content });
+        used += t;
+      }
+    }
+  }
+  return out;
 }
 
 /** Adhoora stream (timeout / stop) ho to bhi markdown na toote — khuli ``` fence band kar do. */
@@ -93,20 +121,23 @@ export async function POST(req: Request) {
       });
     }
 
-    const priorMessages: ChatMessage[] = conversationId && user
-      ? (
-          await prisma.message.findMany({
-            where: { conversationId },
-            orderBy: { createdAt: 'desc' },
-            take: HISTORY_LIMIT,
-          })
-        )
-          .reverse()
-          .map((m) => ({ role: m.role as ChatMessage['role'], content: m.content }))
-      : [{ role: 'user' as const, content: body.message }];
+    /* ---------- context packing: token budget ke andar jitni chat fit ho ---------- */
+    let priorMessages: ChatMessage[] = [{ role: 'user' as const, content: body.message }];
+    if (conversationId && user) {
+      const all = await prisma.message.findMany({
+        where: { conversationId },
+        orderBy: { createdAt: 'asc' },
+        select: { role: true, content: true },
+      });
+      priorMessages = packContext(all as { role: string; content: string }[], serverEnv.contextTokenBudget);
+    }
 
-    const messages: ChatMessage[] = body.system
-      ? [{ role: 'system', content: body.system }, ...priorMessages]
+    // User ki custom instructions (Settings drawer) — system prompt me jud jaati hain
+    const sysParts: string[] = [];
+    if (body.system) sysParts.push(body.system);
+    if (user?.customInstructions) sysParts.push(user.customInstructions);
+    const messages: ChatMessage[] = sysParts.length
+      ? [{ role: 'system', content: sysParts.join('\n\n') }, ...priorMessages]
       : priorMessages;
 
     const startedAt = Date.now();
@@ -116,7 +147,13 @@ export async function POST(req: Request) {
 
     let upstream: Response;
     try {
-      upstream = await chatCompletion({ model, messages, stream: true, signal: upstreamAbort.signal });
+      upstream = await chatCompletion({
+        model,
+        messages,
+        stream: true,
+        max_tokens: serverEnv.maxOutputTokens,
+        signal: upstreamAbort.signal,
+      });
     } catch (e) {
       req.signal.removeEventListener('abort', onClientAbort);
       await logUsage({ userId: user?.id, conversationId, model, credits: 0, latencyMs: Date.now() - startedAt, status: 'upstream_error', error: e instanceof Error ? e.message : String(e) });
@@ -172,6 +209,7 @@ export async function POST(req: Request) {
         let lastFlush = Date.now();
         let flushedLen = 0;
         let savedFinal = false;
+        let finishReason: string | null = null;
 
         const flush = async (final = false) => {
           if (!assistantMsgId) return;
@@ -201,10 +239,11 @@ export async function POST(req: Request) {
 
           if (isJson) {
             const data = (await upstream.json()) as {
-              choices?: { message?: { content?: string } }[];
+              choices?: { message?: { content?: string }; finish_reason?: string | null }[];
               usage?: { prompt_tokens?: number; completion_tokens?: number };
             };
             text = data.choices?.[0]?.message?.content ?? '';
+            finishReason = data.choices?.[0]?.finish_reason ?? null;
             promptTokens = data.usage?.prompt_tokens ?? 0;
             completionTokens = data.usage?.completion_tokens ?? 0;
             if (text) push({ type: 'delta', text });
@@ -227,9 +266,14 @@ export async function POST(req: Request) {
                   if (!payload || payload === '[DONE]') continue;
                   try {
                     const chunk = JSON.parse(payload) as {
-                      choices?: { delta?: { content?: string }; message?: { content?: string } }[];
+                      choices?: {
+                        delta?: { content?: string };
+                        message?: { content?: string };
+                        finish_reason?: string | null;
+                      }[];
                       usage?: { prompt_tokens?: number; completion_tokens?: number };
                     };
+                    if (chunk.choices?.[0]?.finish_reason) finishReason = chunk.choices[0].finish_reason;
                     const delta = chunk.choices?.[0]?.delta?.content ?? chunk.choices?.[0]?.message?.content ?? '';
                     if (delta) {
                       text += delta;
@@ -313,10 +357,12 @@ export async function POST(req: Request) {
             credits: charged,
             balance,
             usage: { promptTokens, completionTokens },
+            finishReason,
             guestRemaining: user ? undefined : guestRemaining,
           });
         } catch (e) {
           aborted = true;
+          finishReason = finishReason ?? 'timeout';
           const message = e instanceof Error ? e.message : String(e);
           try {
             push({ type: 'error', message: abortedByClient(req) ? 'Stopped by you.' : message });

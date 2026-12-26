@@ -25,6 +25,11 @@ export const chatSchema = z.object({
 export const renameSchema = z.object({
   title: z.string().trim().min(1).max(120).optional(),
   projectId: z.string().cuid().nullable().optional(),
+  pinned: z.boolean().optional(),
+});
+
+export const instructionsSchema = z.object({
+  customInstructions: z.string().trim().max(1500).nullable().optional(),
 });
 
 export const keyCreateSchema = z.object({

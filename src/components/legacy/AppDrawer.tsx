@@ -3,7 +3,8 @@
 import { useCallback, useEffect, useState } from 'react';
 import { usePathname, useRouter } from 'next/navigation';
 import Drawer, { type Conversation } from './Drawer';
-import { toast } from '@/lib/ui';
+import { copyText, toast } from '@/lib/ui';
+import { chatToJson, chatToMarkdown, chatToText, downloadText, printChat, type ExportMsg } from '@/lib/chatExport';
 
 type Me = { user: { id: string; email: string; name: string | null; role: string; credits: number } | null };
 
@@ -152,6 +153,65 @@ export default function AppDrawer() {
     toast('Chat ka naam badal gaya', 'success');
   }
 
+
+  async function shareConversation(id: string) {
+    const res = await fetch(`/api/conversations/${id}/share`, { method: 'POST' });
+    if (!res.ok) {
+      toast('Share link nahi bana', 'error');
+      return;
+    }
+    const d = (await res.json()) as { token: string };
+    setConversations((prev) => prev.map((c) => (c.id === id ? { ...c, shareToken: d.token } : c)));
+    const url = `${window.location.origin}/share/${d.token}`;
+    await copyText(url).catch(() => undefined);
+    toast('Read-only link copy ho gaya', 'success');
+  }
+
+  async function revokeShare(id: string) {
+    const res = await fetch(`/api/conversations/${id}/share`, { method: 'DELETE' });
+    if (!res.ok) {
+      toast('Revoke nahi hua', 'error');
+      return;
+    }
+    setConversations((prev) => prev.map((c) => (c.id === id ? { ...c, shareToken: null } : c)));
+    toast('Share link band ho gaya', 'success');
+  }
+
+  async function pinConversation(id: string, pinned: boolean) {
+    const res = await fetch(`/api/conversations/${id}`, {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ pinned }),
+    });
+    if (!res.ok) {
+      toast('Pin nahi hua', 'error');
+      return;
+    }
+    setConversations((prev) =>
+      [...prev.map((c) => (c.id === id ? { ...c, pinned } : c))].sort((a, b) => {
+        if (!!b.pinned !== !!a.pinned) return b.pinned ? 1 : -1;
+        return new Date(b.updatedAt).getTime() - new Date(a.updatedAt).getTime();
+      }),
+    );
+    toast(pinned ? 'Chat pin ho gayi' : 'Pin hat gaya', 'success');
+  }
+
+  async function exportConversation(id: string, format: 'md' | 'json' | 'txt' | 'print') {
+    const res = await fetch(`/api/conversations/${id}`, { cache: 'no-store' });
+    if (!res.ok) {
+      toast('Chat load nahi hui', 'error');
+      return;
+    }
+    const d = (await res.json()) as { conversation: { title: string }; messages: ExportMsg[] };
+    const msgs = d.messages.filter((m) => m.role === 'user' || m.role === 'assistant');
+    const title = d.conversation.title || 'chat';
+    const safe = title.replace(/[^a-z0-9]+/gi, '-').slice(0, 40) || 'chat';
+    if (format === 'md') downloadText(`${safe}.md`, chatToMarkdown(title, msgs), 'text/markdown');
+    else if (format === 'json') downloadText(`${safe}.json`, chatToJson(title, msgs), 'application/json');
+    else if (format === 'txt') downloadText(`${safe}.txt`, chatToText(title, msgs), 'text/plain');
+    else printChat(title, msgs);
+  }
+
   async function clearAll() {
     if (!conversations.length) {
       toast('No conversations to clear', 'info');
@@ -188,6 +248,10 @@ export default function AppDrawer() {
       onOpen={(id) => void openConversation(id)}
       onDelete={(id) => void deleteConversation(id)}
       onRename={(id, title) => void renameConversation(id, title)}
+      onShare={(id) => void shareConversation(id)}
+      onRevoke={(id) => void revokeShare(id)}
+      onPin={(id, pinned) => void pinConversation(id, pinned)}
+      onExport={(id, format) => void exportConversation(id, format)}
       onNew={newChat}
       onClearAll={() => void clearAll()}
       user={me}

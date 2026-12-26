@@ -280,6 +280,7 @@ export default function ChatScreen() {
             credits?: number;
             balance?: number;
             guestRemaining?: number;
+            finishReason?: string | null;
           };
           try {
             evt = JSON.parse(payload);
@@ -294,7 +295,11 @@ export default function ChatScreen() {
             setMessages((prev) => prev.map((m) => (m.id === botId ? { ...m, content: acc } : m)));
           } else if (evt.type === 'done') {
             setMessages((prev) =>
-              prev.map((m) => (m.id === botId ? { ...m, streaming: false, credits: evt.credits } : m)),
+              prev.map((m) =>
+                m.id === botId
+                  ? { ...m, streaming: false, credits: evt.credits, finishReason: evt.finishReason ?? undefined }
+                  : m,
+              ),
             );
             if (typeof evt.balance === 'number') {
               window.dispatchEvent(new CustomEvent('zik:credits', { detail: { balance: evt.balance } }));
@@ -390,6 +395,11 @@ export default function ChatScreen() {
     }
   }
 
+  function continueFrom(index: number) {
+    if (busy) return;
+    void send('Continue from the exact line where you stopped without repeating.');
+  }
+
   function regenerate(index: number) {
     for (let i = index - 1; i >= 0; i--) {
       const prevMsg = messages[i];
@@ -419,6 +429,7 @@ export default function ChatScreen() {
         <Messages
           messages={messages}
           onRegenerate={regenerate}
+          onContinue={continueFrom}
           onEdit={(i) => {
             setInput(messages[i]?.content ?? '');
             document.getElementById('query')?.focus();
