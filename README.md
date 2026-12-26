@@ -338,6 +338,26 @@ Keys `/keys` dashboard se banao (`sk-arc-…` sirf ek baar dikhta hai).
 
 ---
 
+### Firebase chat mirror (Firestore + Realtime Database)
+
+Har chat Postgres ke saath-saath Firebase me bhi save hoti hai (best-effort mirror):
+
+- Firestore: `users/{uid}/chats/{chatId}` + `messages/{msgId}` subcollection
+- Realtime Database: `users/{uid}/chats/{chatId}` (meta + messages)
+
+Server-side service account se likha jaata hai (client ko koi key nahi chahiye). Vercel env vars:
+
+| Key | Value |
+|---|---|
+| `FIREBASE_SERVICE_ACCOUNT` | service account JSON, ek line me (ya neeche wale do) |
+| `FIREBASE_CLIENT_EMAIL` | `firebase-adminsdk-…@zikriyon-ai.iam.gserviceaccount.com` |
+| `FIREBASE_PRIVATE_KEY` | `"-----BEGIN PRIVATE KEY-----\n…\n-----END PRIVATE KEY-----\n"` |
+| `FIREBASE_DATABASE_URL` | `https://zikriyon-ai-default-rtdb.asia-southeast1.firebasedatabase.app` |
+| `FIREBASE_PROJECT_ID` | `zikriyon-ai` |
+
+Service account key: Firebase Console → Project settings → Service accounts → **Generate new private key**.
+Agar env set nahi hai to mirror chup-chaap skip ho jaata hai (chat Postgres me normal chalta hai).
+
 ## 5. Database
 
 `prisma/schema.prisma` — `User`, `Session`, `Wallet`, `CreditTransaction`, `Conversation`, `Message`, `UsageLog`,

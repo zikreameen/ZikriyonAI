@@ -27,9 +27,13 @@ service cloud.firestore {
       allow delete: if false;
     }
 
-    // Per-user chat mirror (optional; the source of truth is Postgres).
+    // Per-user chat mirror — chat doc + messages subcollection (source of truth is Postgres).
     match /users/{uid}/chats/{chatId} {
       allow read, write: if isSelf(uid);
+
+      match /messages/{msgId} {
+        allow read, write: if isSelf(uid);
+      }
     }
 
     // Anything else is closed by default.

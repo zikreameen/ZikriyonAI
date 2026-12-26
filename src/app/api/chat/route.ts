@@ -7,6 +7,7 @@ import { chatCompletion, type ChatMessage } from '@/lib/zikriyon';
 import { serverEnv } from '@/lib/env';
 import { chatCost } from '@/lib/catalog';
 import { debitWallet, getBalance } from '@/lib/credits';
+import { mirrorChatToFirebase } from '@/lib/firebaseAdmin';
 import { enforceRateLimit } from '@/lib/ratelimit';
 
 export const runtime = 'nodejs';
@@ -240,6 +241,20 @@ export async function POST(req: Request) {
                 },
               });
               await prisma.conversation.update({ where: { id: conversationId }, data: { updatedAt: new Date() } });
+
+              // Firebase mirror (Firestore + RTDB) — Postgres source of truth hai, ye best-effort hai
+              const conv = await prisma.conversation.findUnique({
+                where: { id: conversationId },
+                select: { id: true, title: true, model: true, updatedAt: true },
+              });
+              const allMsgs = await prisma.message.findMany({
+                where: { conversationId },
+                orderBy: { createdAt: 'asc' },
+                select: { id: true, role: true, content: true, createdAt: true, credits: true },
+              });
+              if (conv) {
+                await mirrorChatToFirebase(user.id, conv, allMsgs).catch(() => undefined);
+              }
             }
           }
 

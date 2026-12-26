@@ -45,7 +45,14 @@ export default function AppDrawer() {
       void load();
     }
     window.addEventListener('zik:open', onOpen);
-    return () => window.removeEventListener('zik:open', onOpen);
+    function onRefresh() {
+      void load();
+    }
+    window.addEventListener('zik:refresh-conversations', onRefresh);
+    return () => {
+      window.removeEventListener('zik:open', onOpen);
+      window.removeEventListener('zik:refresh-conversations', onRefresh);
+    };
   }, [load]);
 
   // session badalne par list refresh

@@ -2,6 +2,7 @@ import { prisma } from '@/lib/db';
 import { ApiError, errorResponse, noStore, ok, parseBody } from '@/lib/api';
 import { requireUser } from '@/lib/auth';
 import { renameSchema } from '@/lib/validation';
+import { deleteChatFromFirebase, mirrorChatToFirebase } from '@/lib/firebaseAdmin';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -58,6 +59,7 @@ export async function PATCH(req: Request, { params }: { params: { id: string } }
         ...(body.projectId !== undefined ? { projectId: body.projectId } : {}),
       },
     });
+    await mirrorChatToFirebase(user.id, { id: c.id, title: c.title, model: c.model, updatedAt: c.updatedAt }).catch(() => undefined);
     return ok({ conversation: { id: c.id, title: c.title, projectId: c.projectId } });
   } catch (e) {
     return errorResponse(e);
@@ -69,6 +71,7 @@ export async function DELETE(_req: Request, { params }: { params: { id: string }
     const user = await requireUser();
     await own(user.id, params.id);
     await prisma.conversation.delete({ where: { id: params.id } });
+    await deleteChatFromFirebase(user.id, params.id).catch(() => undefined);
     return ok({ ok: true });
   } catch (e) {
     return errorResponse(e);

@@ -26,6 +26,7 @@ export default function AuthPageForm({ mode }: { mode: 'login' | 'signup' }) {
       }
       void startPresence(r.user);
       toast('Signed in with Google', 'success');
+      window.dispatchEvent(new CustomEvent('zik:refresh-conversations'));
       router.push('/');
       router.refresh();
     } finally {
@@ -53,6 +54,7 @@ export default function AuthPageForm({ mode }: { mode: 'login' | 'signup' }) {
         return;
       }
       toast(mode === 'signup' ? 'Account created' : 'Signed in', 'success');
+      window.dispatchEvent(new CustomEvent('zik:refresh-conversations'));
       router.push('/');
       router.refresh();
     } finally {

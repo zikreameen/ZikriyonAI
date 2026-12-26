@@ -9,6 +9,17 @@
         ".validate": "newData.hasChildren(['state', 'at']) && newData.child('state').isString() && newData.child('state').val().matches(/^(online|offline)$/) && newData.child('at').isNumber()"
       }
     },
+    "users": {
+      "$uid": {
+        ".read": "auth != null && auth.uid === $uid",
+        ".write": "auth != null && auth.uid === $uid",
+        "chats": {
+          "$chatId": {
+            ".validate": "newData.hasChildren(['title', 'updatedAt'])"
+          }
+        }
+      }
+    },
     "public": {
       "stats": {
         ".read": true,
