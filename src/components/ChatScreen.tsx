@@ -30,6 +30,7 @@ export default function ChatScreen() {
   const projectParam = params.get('project');
   const chatParam = params.get('c');
   const [projectId, setProjectId] = useState<string | null>(projectParam);
+  const [imageMode, setImageMode] = useState(false);
 
   const abortRef = useRef<AbortController | null>(null);
   const containerRef = useRef<HTMLElement | null>(null);
@@ -65,6 +66,31 @@ export default function ChatScreen() {
     }
     return () => window.removeEventListener('zik:model', onModel);
   }, []);
+
+  // guest chats: sirf sessionStorage me (DB kabhi nahi padhta)
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    try {
+      const raw = sessionStorage.getItem('zik-guest-messages');
+      if (raw && !me?.user) {
+        const saved = JSON.parse(raw) as Msg[];
+        if (Array.isArray(saved) && saved.length) setMessages(saved);
+      }
+    } catch {
+      /* ignore */
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [me]);
+
+  useEffect(() => {
+    if (me?.user) return;
+    try {
+      if (messages.length) sessionStorage.setItem('zik-guest-messages', JSON.stringify(messages));
+      else sessionStorage.removeItem('zik-guest-messages');
+    } catch {
+      /* ignore */
+    }
+  }, [messages, me]);
 
   useEffect(() => {
     void loadMe();
@@ -163,12 +189,27 @@ export default function ChatScreen() {
 
   async function signOut() {
     await fetch('/api/auth/logout', { method: 'POST' });
+    setMessages([]);
+    setConversations([]);
+    setActiveId(null);
+    try {
+      sessionStorage.removeItem('zik-guest-messages');
+    } catch {
+      /* ignore */
+    }
     location.href = '/';
   }
 
   async function send(text?: string) {
     const content = (text ?? input).trim();
     if (!content || busy) return;
+
+    const imgMatch = /^\/image\s+(.+)$/i.exec(content);
+    if (imageMode || imgMatch) {
+      const prompt = imgMatch ? imgMatch[1] : content;
+      if (prompt.trim().length >= 2) await sendImage(prompt.trim());
+      return;
+    }
 
     setInput('');
     setBusy(true);
@@ -294,6 +335,61 @@ export default function ChatScreen() {
     }
   }
 
+  async function sendImage(prompt: string) {
+    setInput('');
+    setBusy(true);
+
+    const userMsg: Msg = { id: newId(), role: 'user', content: `/image ${prompt}`, time: nowTime() };
+    const botId = newId();
+    setMessages((prev) => [
+      ...prev,
+      userMsg,
+      { id: botId, role: 'assistant', content: '', time: nowTime(), streaming: true, imageLoading: true },
+    ]);
+
+    try {
+      const res = await fetch('/api/image', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ prompt }),
+      });
+      const d = (await res.json()) as { image?: string; comingSoon?: boolean; message?: string; credits?: number; balance?: number; error?: string };
+
+      if (!res.ok) {
+        const msg = d.error ?? 'Image generate nahi hua.';
+        setMessages((prev) =>
+          prev.map((m) => (m.id === botId ? { ...m, streaming: false, imageLoading: false, error: true, content: msg } : m)),
+        );
+        toast(msg, 'error');
+        return;
+      }
+
+      if (d.comingSoon) {
+        setMessages((prev) =>
+          prev.map((m) => (m.id === botId ? { ...m, streaming: false, imageLoading: false, content: d.message ?? 'Image generation is coming soon.' } : m)),
+        );
+        return;
+      }
+
+      setMessages((prev) =>
+        prev.map((m) =>
+          m.id === botId ? { ...m, streaming: false, imageLoading: false, image: d.image, credits: d.credits } : m,
+        ),
+      );
+      if (typeof d.balance === 'number') {
+        window.dispatchEvent(new CustomEvent('zik:credits', { detail: { balance: d.balance } }));
+      }
+    } catch (e) {
+      const msg = e instanceof Error ? e.message : 'Network error';
+      setMessages((prev) =>
+        prev.map((m) => (m.id === botId ? { ...m, streaming: false, imageLoading: false, error: true, content: msg } : m)),
+      );
+      toast(msg, 'error');
+    } finally {
+      setBusy(false);
+    }
+  }
+
   function regenerate(index: number) {
     for (let i = index - 1; i >= 0; i--) {
       if (messages[i].role === 'user') {
@@ -344,6 +440,8 @@ export default function ChatScreen() {
         busy={busy}
         model={model || 'zikriyonai-7b'}
         onOpenModel={() => openPanel('model')}
+        imageMode={imageMode}
+        onToggleImage={() => setImageMode((v) => !v)}
       />
 
       

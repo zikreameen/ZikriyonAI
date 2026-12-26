@@ -11,9 +11,21 @@ type Props = {
   busy: boolean;
   model: string;
   onOpenModel: () => void;
+  imageMode?: boolean;
+  onToggleImage?: () => void;
 };
 
-export default function Composer({ value, onChange, onSend, onStop, busy, model, onOpenModel }: Props) {
+export default function Composer({
+  value,
+  onChange,
+  onSend,
+  onStop,
+  busy,
+  model,
+  onOpenModel,
+  imageMode = false,
+  onToggleImage,
+}: Props) {
   const ta = useRef<HTMLTextAreaElement | null>(null);
 
   useEffect(() => {
@@ -81,7 +93,7 @@ export default function Composer({ value, onChange, onSend, onStop, busy, model,
           ref={ta}
           id="query"
           rows={1}
-          placeholder="Ask Zikriyon anything..."
+          placeholder={imageMode ? 'Describe the image you want…' : 'Ask Zikriyon anything...'}
           autoComplete="off"
           value={value}
           onChange={(e) => onChange(e.target.value)}
@@ -106,6 +118,19 @@ export default function Composer({ value, onChange, onSend, onStop, busy, model,
           <button type="button" className="tool-btn" id="voice-btn" title="Voice input" onClick={voice}>
             <span className="material-symbols-rounded">mic</span>
           </button>
+          {onToggleImage && (
+            <button
+              type="button"
+              className={`model-pill image-toggle ${imageMode ? 'is-on' : ''}`}
+              id="image-mode-btn"
+              title={imageMode ? 'Image mode on — click to go back to chat' : 'Generate an image'}
+              aria-pressed={imageMode}
+              onClick={onToggleImage}
+            >
+              <span className="material-symbols-rounded">image</span>
+              <span>Image</span>
+            </button>
+          )}
           <button type="button" className="model-pill" id="mode-select" onClick={onOpenModel}>
             <span className="material-symbols-rounded">bolt</span>
             <span id="model-label">{model}</span>

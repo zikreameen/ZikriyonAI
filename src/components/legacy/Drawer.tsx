@@ -12,6 +12,7 @@ type Props = {
   activeId: string | null;
   onOpen: (id: string) => void;
   onDelete: (id: string) => void;
+  onRename?: (id: string, title: string) => void;
   onNew: () => void;
   user: { email: string; name: string | null; role: string } | null;
   onSignOut: () => void;
@@ -40,6 +41,7 @@ export default function Drawer({
   activeId,
   onOpen,
   onDelete,
+  onRename,
   onNew,
   user,
   onSignOut,
@@ -140,10 +142,26 @@ export default function Drawer({
                       <span className="material-symbols-rounded">chat_bubble</span>
                       {c.messages}
                     </span>
+                    {onRename && (
+                      <button
+                        className="msg-action-btn act-rename"
+                        title="Rename"
+                        style={{ marginLeft: 'auto', width: 26, height: 26 }}
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          const next = window.prompt('Chat ka naya naam:', c.title);
+                          if (next && next.trim()) onRename(c.id, next.trim().slice(0, 120));
+                        }}
+                      >
+                        <span className="material-symbols-rounded" style={{ fontSize: 14 }}>
+                          edit
+                        </span>
+                      </button>
+                    )}
                     <button
                       className="msg-action-btn act-del"
                       title="Delete"
-                      style={{ marginLeft: 'auto', width: 26, height: 26 }}
+                      style={{ marginLeft: onRename ? 4 : 'auto', width: 26, height: 26 }}
                       onClick={(e) => {
                         e.stopPropagation();
                         onDelete(c.id);

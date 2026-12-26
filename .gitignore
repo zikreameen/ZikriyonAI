@@ -29,3 +29,4 @@ mobile-rn/ios
 mobile-rn/out
 mobile-rn/dist
 mobile-rn/expo-env.d.ts
+tsconfig.tsbuildinfo

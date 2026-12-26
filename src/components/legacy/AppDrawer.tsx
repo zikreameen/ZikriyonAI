@@ -131,6 +131,20 @@ export default function AppDrawer() {
     setConversations((prev) => prev.filter((c) => c.id !== id));
   }
 
+  async function renameConversation(id: string, title: string) {
+    const res = await fetch(`/api/conversations/${id}`, {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ title }),
+    });
+    if (!res.ok) {
+      toast('Rename nahi hua', 'error');
+      return;
+    }
+    setConversations((prev) => prev.map((c) => (c.id === id ? { ...c, title } : c)));
+    toast('Chat ka naam badal gaya', 'success');
+  }
+
   async function clearAll() {
     if (!conversations.length) {
       toast('No conversations to clear', 'info');
@@ -166,6 +180,7 @@ export default function AppDrawer() {
       activeId={null}
       onOpen={(id) => void openConversation(id)}
       onDelete={(id) => void deleteConversation(id)}
+      onRename={(id, title) => void renameConversation(id, title)}
       onNew={newChat}
       onClearAll={() => void clearAll()}
       user={me}

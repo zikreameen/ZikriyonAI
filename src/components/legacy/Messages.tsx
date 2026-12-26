@@ -14,6 +14,8 @@ export type Msg = {
   streaming?: boolean;
   stopped?: boolean;
   error?: boolean;
+  image?: string;
+  imageLoading?: boolean;
 };
 
 type Props = {
@@ -135,15 +137,33 @@ export default function Messages({ messages, onRegenerate, onEdit }: Props) {
             <div className="bot-wrap">
               <div className="msg-bubble">
                 <div className="msg-content">
+                  {m.imageLoading ? (
+                    <div className="msg-image-shimmer">
+                      <span>Image ban rahi hai…</span>
+                    </div>
+                  ) : null}
+                  {m.image ? (
+                    <div className="msg-image-wrap">
+                      <img className="msg-image" src={m.image} alt="Generated image" />
+                      <div className="msg-image-actions">
+                        <a className="btn btn-ghost btn-sm" href={m.image} download={`zikriyonai-${m.id}.png`} target="_blank" rel="noopener noreferrer">
+                          <span className="material-symbols-rounded" style={{ fontSize: 16 }}>
+                            download
+                          </span>{' '}
+                          Download
+                        </a>
+                      </div>
+                    </div>
+                  ) : null}
                   {m.content ? (
                     <Markdown>{m.content}</Markdown>
-                  ) : (
+                  ) : !m.image && !m.imageLoading ? (
                     <span className="typing">
                       <i />
                       <i />
                       <i />
                     </span>
-                  )}
+                  ) : null}
                 </div>
               </div>
               <div className="msg-time">

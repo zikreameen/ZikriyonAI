@@ -60,4 +60,26 @@ export const serverEnv = {
   get referralInvitee(): number {
     return Number(process.env.REFERRAL_INVITEE_CREDITS || 100);
   },
+
+  /* ---------- image generation (server-only keys) ---------- */
+  get imageProvider(): 'cloudflare' | 'fal' | 'together' | '' {
+    const v = (process.env.IMAGE_PROVIDER || '').trim().toLowerCase();
+    return v === 'cloudflare' || v === 'fal' || v === 'together' ? v : '';
+  },
+  get imageCreditsCost(): number {
+    const n = Number(process.env.IMAGE_CREDITS_COST || 50);
+    return Number.isFinite(n) && n > 0 ? Math.round(n) : 50;
+  },
+  get cfAccountId(): string {
+    return (process.env.CF_ACCOUNT_ID || '').trim();
+  },
+  get cfApiToken(): string {
+    return (process.env.CF_API_TOKEN || '').trim();
+  },
+  get falKey(): string {
+    return (process.env.FAL_KEY || '').trim();
+  },
+  get togetherKey(): string {
+    return (process.env.TOGETHER_API_KEY || '').trim();
+  },
 };
