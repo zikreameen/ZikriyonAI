@@ -56,8 +56,52 @@ function closeFence(text: string): string {
   return fences % 2 === 1 ? `${text}\n\`\`\`` : text;
 }
 
+/**
+ * Smart fallback: agar model ne HTML, CSS aur JS alag-alag blocks me diya hai,
+ * to unhe ek hi HTML file me merge kar dete hain — taaki Preview poora website dikhaye.
+ */
+function mergeWebBlocks(md: string): string {
+  const re = /```([a-zA-Z0-9+#-]*)\n([\s\S]*?)```/g;
+  const blocks: { lang: string; code: string; start: number; end: number }[] = [];
+  let m: RegExpExecArray | null;
+  while ((m = re.exec(md))) blocks.push({ lang: (m[1] || '').toLowerCase(), code: m[2], start: m.index, end: re.lastIndex });
+  if (blocks.length < 2) return md;
+  const htmlIdx = blocks.findIndex((b) => b.lang === 'html' || b.lang === 'htm');
+  if (htmlIdx === -1) return md;
+  const css = blocks.filter((b) => b.lang === 'css');
+  const js = blocks.filter((b) => b.lang === 'js' || b.lang === 'javascript');
+  if (css.length === 0 && js.length === 0) return md;
+
+  let html = blocks[htmlIdx].code;
+  if (css.length) {
+    const style = `<style>\n${css.map((c) => c.code).join('\n')}\n</style>`;
+    html = /<\/head>/i.test(html) ? html.replace(/<\/head>/i, `${style}\n</head>`) : `${style}\n${html}`;
+  }
+  if (js.length) {
+    const script = `<script>\n${js.map((j) => j.code).join('\n')}\n</script>`;
+    html = /<\/body>/i.test(html) ? html.replace(/<\/body>/i, `${script}\n</body>`) : `${html}\n${script}`;
+  }
+
+  const drop = new Set<number>([...css, ...js].map((b) => b.start));
+  let out = '';
+  let cursor = 0;
+  for (const b of blocks) {
+    if (drop.has(b.start)) {
+      out += md.slice(cursor, b.start);
+      cursor = b.end;
+      continue;
+    }
+    if (b.start === blocks[htmlIdx].start) {
+      out += md.slice(cursor, b.start) + '```html\n' + html + '\n```';
+      cursor = b.end;
+    }
+  }
+  out += md.slice(cursor);
+  return out;
+}
+
 export default function Markdown({ children }: { children: string }) {
-  const source = closeFence(children ?? '');
+  const source = mergeWebBlocks(closeFence(children ?? ''));
   return (
     <ReactMarkdown
       remarkPlugins={[remarkGfm]}

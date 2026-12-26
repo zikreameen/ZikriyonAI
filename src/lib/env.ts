@@ -85,12 +85,13 @@ export const serverEnv = {
 
   /* ---------- chat context / output ---------- */
   get maxOutputTokens(): number {
-    const n = Number(process.env.MAX_OUTPUT_TOKENS || 2048);
-    return Number.isFinite(n) && n >= 256 ? Math.round(n) : 2048;
+    // EC2 CTX_SIZE=8192 -> poora webpage ek hi reply me aa jaye
+    const n = Number(process.env.MAX_OUTPUT_TOKENS || 4096);
+    return Number.isFinite(n) && n >= 256 ? Math.round(n) : 4096;
   },
-  /** Kitne input tokens tak purani chat bhejni hai (EC2 CTX_SIZE=4096 me output ke liye jagah chhod ke). */
+  /** Kitne input tokens tak purani chat bhejni hai (8192 ctx me output ke liye jagah chhod ke). */
   get contextTokenBudget(): number {
-    const n = Number(process.env.CONTEXT_TOKEN_BUDGET || 2600);
-    return Number.isFinite(n) && n >= 400 ? Math.round(n) : 2600;
+    const n = Number(process.env.CONTEXT_TOKEN_BUDGET || 2500);
+    return Number.isFinite(n) && n >= 400 ? Math.round(n) : 2500;
   },
 };

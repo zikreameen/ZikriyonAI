@@ -227,7 +227,7 @@ export default function ChatScreen() {
     location.href = '/';
   }
 
-  async function send(text?: string) {
+  async function send(text?: string, opts?: { continueId?: string }) {
     const content = (text ?? input).trim();
     if (!content || busy) return;
 
@@ -241,9 +241,22 @@ export default function ChatScreen() {
     setInput('');
     setBusy(true);
 
-    const userMsg: Msg = { id: newId(), role: 'user', content, time: nowTime() };
-    const botId = newId();
-    setMessages((prev) => [...prev, userMsg, { id: botId, role: 'assistant', content: '', time: nowTime(), streaming: true }]);
+    const continueId = opts?.continueId;
+    let botId = newId();
+    let acc = '';
+
+    if (continueId) {
+      // Continue: wahi assistant message aage badhega (naya bubble nahi)
+      botId = continueId;
+      const prevMsg = messages.find((m) => m.id === continueId);
+      acc = prevMsg?.content ?? '';
+      setMessages((prev) =>
+        prev.map((m) => (m.id === continueId ? { ...m, streaming: true, finishReason: undefined, stopped: false } : m)),
+      );
+    } else {
+      const userMsg: Msg = { id: newId(), role: 'user', content, time: nowTime() };
+      setMessages((prev) => [...prev, userMsg, { id: botId, role: 'assistant', content: '', time: nowTime(), streaming: true }]);
+    }
 
     const ctrl = new AbortController();
     abortRef.current = ctrl;
@@ -267,6 +280,7 @@ export default function ChatScreen() {
                 message: content,
                 model: model || undefined,
                 projectId: activeId ? undefined : projectId ?? undefined,
+                continue: continueId ? true : undefined,
               },
         ),
         signal: ctrl.signal,
@@ -281,7 +295,13 @@ export default function ChatScreen() {
           /* not JSON */
         }
         setMessages((prev) =>
-          prev.map((m) => (m.id === botId ? { ...m, streaming: false, error: true, content: message } : m)),
+          prev.map((m) =>
+            m.id === botId
+              ? continueId
+                ? { ...m, streaming: false } // continue fail -> purana content waisa hi rahe
+                : { ...m, streaming: false, error: true, content: message }
+              : m,
+          ),
         );
         toast(message, 'error');
         return;
@@ -295,7 +315,6 @@ export default function ChatScreen() {
       const reader = res.body.getReader();
       const decoder = new TextDecoder();
       let buffer = '';
-      let acc = '';
 
       for (;;) {
         const { done, value } = await reader.read();
@@ -435,7 +454,9 @@ export default function ChatScreen() {
 
   function continueFrom(index: number) {
     if (busy) return;
-    void send('Continue from the exact line where you stopped without repeating.');
+    const target = messages[index];
+    if (!target || target.role !== 'assistant') return;
+    void send('Continue from the exact line where you stopped without repeating.', { continueId: target.id });
   }
 
   function regenerate(index: number) {

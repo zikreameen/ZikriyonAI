@@ -105,6 +105,8 @@ export async function POST(req: Request) {
 
     /* ---------- conversation + history ---------- */
     let conversationId = incognito ? null : (body.conversationId ?? null);
+    // Continue generating: naya message nahi — pichhle assistant message me hi append hoga
+    let continueTarget: { id: string; content: string } | null = null;
     if (user && !incognito) {
       if (conversationId) {
         const existing = await prisma.conversation.findFirst({ where: { id: conversationId, userId: user.id } });
@@ -119,9 +121,19 @@ export async function POST(req: Request) {
         const created = await prisma.conversation.create({ data: { userId: user.id, title, model, projectId } });
         conversationId = created.id;
       }
-      await prisma.message.create({
-        data: { conversationId, userId: user.id, role: 'user', content: body.message },
-      });
+      if (body.continue && conversationId) {
+        const last = await prisma.message.findFirst({
+          where: { conversationId, role: 'assistant' },
+          orderBy: { createdAt: 'desc' },
+          select: { id: true, content: true },
+        });
+        if (last) continueTarget = { id: last.id, content: last.content };
+      }
+      if (!continueTarget) {
+        await prisma.message.create({
+          data: { conversationId, userId: user.id, role: 'user', content: body.message },
+        });
+      }
     }
 
     /* ---------- context packing: token budget ke andar jitni chat fit ho ---------- */
@@ -137,6 +149,9 @@ export async function POST(req: Request) {
         select: { role: true, content: true },
       });
       priorMessages = packContext(all as { role: string; content: string }[], serverEnv.contextTokenBudget);
+      if (continueTarget) {
+        priorMessages = [...priorMessages, { role: 'user', content: body.message }];
+      }
     }
 
     // User ki custom instructions (Settings drawer) — system prompt me jud jaati hain
@@ -213,6 +228,8 @@ export async function POST(req: Request) {
 
         // Stream ke bahar declare — finally block me bhi chahiye
         let assistantMsgId: string | null = null;
+        // Continue mode me purana content bhi isi row me rehta hai — text sirf naya hissa hai
+        const baseText = continueTarget?.content ?? '';
         let lastFlush = Date.now();
         let flushedLen = 0;
         let savedFinal = false;
@@ -223,7 +240,10 @@ export async function POST(req: Request) {
           if (!final && text.length === flushedLen) return;
           flushedLen = text.length;
           try {
-            await prisma.message.update({ where: { id: assistantMsgId }, data: { content: closeFence(text) } });
+            await prisma.message.update({
+              where: { id: assistantMsgId },
+              data: { content: closeFence(baseText + text) },
+            });
           } catch (e) {
             console.error('[chat] flush failed', e);
           }
@@ -234,13 +254,17 @@ export async function POST(req: Request) {
 
           // Assistant row pehle hi bana dete hain — stream beech me toot jaye to bhi content save rahe.
           if (user && conversationId) {
-            try {
-              const row = await prisma.message.create({
-                data: { conversationId, userId: user.id, role: 'assistant', content: '', model },
-              });
-              assistantMsgId = row.id;
-            } catch (e) {
-              console.error('[chat] assistant row create failed', e);
+            if (continueTarget) {
+              assistantMsgId = continueTarget.id; // wahi row, aage append
+            } else {
+              try {
+                const row = await prisma.message.create({
+                  data: { conversationId, userId: user.id, role: 'assistant', content: '', model },
+                });
+                assistantMsgId = row.id;
+              } catch (e) {
+                console.error('[chat] assistant row create failed', e);
+              }
             }
           }
 
@@ -321,7 +345,7 @@ export async function POST(req: Request) {
               balance = current;
             }
             if (conversationId) {
-              const finalText = closeFence(text);
+              const finalText = closeFence(baseText + text);
               if (assistantMsgId) {
                 await prisma.message.update({
                   where: { id: assistantMsgId },

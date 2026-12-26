@@ -22,6 +22,8 @@ export const chatSchema = z.object({
   projectId: z.string().cuid().optional().nullable(),
   /** Incognito chat: kuch DB/Firebase me save nahi hota; context client se aata hai. */
   incognito: z.boolean().optional(),
+  /** Continue generating: naya message nahi, pichhle assistant message me append. */
+  continue: z.boolean().optional(),
   history: z
     .array(
       z.object({
